@@ -1,0 +1,43 @@
+@import "tailwindcss";
+@import "keen-slider/keen-slider.min.css";
+
+* {
+  box-sizing: border-box;
+}
+
+.nav-link-text {
+  @apply relative inline-block text-black no-underline font-semibold mr-5 p-1;
+}
+.nav-link-text::after {
+  content: "";
+  @apply absolute left-0 -bottom-0 w-0 h-[2px] bg-black transition-all duration-300;
+}
+.nav-link-text:hover::after {
+  @apply w-full;
+}
+
+/* Flip book  */
+.flip-book {
+  height: 700px !important; /* luôn giữ height 700px */
+  max-height: 700px !important;
+  overflow: hidden !important; /* chặn giãn */
+  margin: 20px auto;
+}
+
+.flip-book .page {
+  height: 100% !important;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-fade-in {
+  animation: fade-in 0.4s ease-out;
+}
