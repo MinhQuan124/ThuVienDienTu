@@ -16,12 +16,19 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
+      <head>
+        <link
+          href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@400;600;700&display=swap"
+          rel="stylesheet"
+        />
+      </head>
+
       <body>
         <ThemeRegistry>
           <Providers>
             <AuthProviderWrapper>
               <ClientLayout>
-                {children}{" "}
+                {children}
                 <Toaster
                   position="top-right"
                   toastOptions={{

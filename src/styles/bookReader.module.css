@@ -1,0 +1,28 @@
+.book-content table {
+  page-break-inside: avoid;
+  break-inside: avoid;
+  border-collapse: collapse;
+  width: 100%;
+  border: 1px solid #d4c8a8;
+}
+
+.book-content th,
+.book-content td {
+  border: 1px solid #d4c8a8;
+  padding: 6px 8px;
+  text-align: left;
+  word-break: break-word;
+}
+
+.book-content img {
+  page-break-inside: avoid;
+  max-width: 100%;
+  display: block;
+  margin: 0 auto;
+}
+
+.book-content pre {
+  page-break-inside: avoid;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}

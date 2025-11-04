@@ -7,7 +7,7 @@ import "swiper/css";
 import "swiper/css/navigation";
 import Link from "next/link";
 import BookCard from "./BookCard";
-import { getAllBooks } from "@/api/booksApi";
+import { getBooks } from "@/api/booksApi";
 
 export default function BookRankingTabs() {
   const [booksByTab, setBooksByTab] = useState({
@@ -21,20 +21,15 @@ export default function BookRankingTabs() {
   useEffect(() => {
     async function loadBooks() {
       try {
-        const allBooks = await getAllBooks();
+        const [ebooks, audioBooks, favoriteBooks] = await Promise.all([
+          getBooks({ type: "ebook", limit: 10 }),
+          getBooks({ type: "audiobook", limit: 10 }),
+          getBooks({ vip: true, limit: 10 }),
+        ]);
 
-        // Lọc từng loại
-        const ebooks = allBooks
-          .filter((b) => b.type === "ebook")
-          .sort((a, b) => (b.views || 0) - (a.views || 0));
-
-        const audioBooks = allBooks
-          .filter((b) => b.type === "audiobook")
-          .sort((a, b) => (b.views || 0) - (a.views || 0));
-
-        const favoriteBooks = allBooks
-          .filter((b) => b.vip === true)
-          .sort((a, b) => (b.views || 0) - (a.views || 0));
+        console.log("EBOOKS:", ebooks);
+        console.log("AUDIOBOOKS:", audioBooks);
+        console.log("FAVORITE:", favoriteBooks);
 
         setBooksByTab({
           "Đọc nhiều": ebooks,
@@ -55,22 +50,22 @@ export default function BookRankingTabs() {
 
   return (
     <div className="bg-white text-black py-10 relative">
-      <div className="container mx-auto relative">
+      <div className="container mx-auto relative px-4">
         {/* --- Tiêu đề --- */}
         <div className="flex items-center gap-3 group cursor-pointer w-fit mb-4">
-          <h2 className="text-3xl font-bold leading-none"> Bảng xếp hạng</h2>
+          <h2 className="text-3xl font-bold leading-none">Bảng xếp hạng</h2>
           <span className="flex items-center text-blue-500 text-xl font-medium opacity-0 group-hover:opacity-100 transition duration-300">
             Xem thêm <ChevronRight className="ml-1 w-4 h-4" />
           </span>
         </div>
 
         {/* --- Tabs --- */}
-        <div className="flex gap-6 mb-6 border-b border-gray-300">
+        <div className="flex flex-wrap gap-4 sm:gap-6 mb-6 border-b border-gray-300">
           {Object.keys(booksByTab).map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
-              className={`pb-2 text-lg font-medium transition ${
+              className={`pb-2 text-base sm:text-lg font-medium transition ${
                 activeTab === tab
                   ? "text-blue-600 border-b-2 border-blue-600"
                   : "text-gray-500 hover:text-blue-400"
@@ -94,12 +89,19 @@ export default function BookRankingTabs() {
                 nextEl: ".swiper-next",
                 prevEl: ".swiper-prev",
               }}
-              spaceBetween={20}
+              spaceBetween={16}
               slidesPerView={5}
+              breakpoints={{
+                320: { slidesPerView: 2, spaceBetween: 12 },
+                480: { slidesPerView: 2.5, spaceBetween: 14 },
+                640: { slidesPerView: 3, spaceBetween: 16 },
+                768: { slidesPerView: 4, spaceBetween: 18 },
+                1024: { slidesPerView: 5, spaceBetween: 20 },
+              }}
               loop={false}
               className="!overflow-hidden"
             >
-              {books.map((book, index) => (
+              {books.slice(0, 10).map((book, index) => (
                 <SwiperSlide key={book.id}>
                   <Link href={`/books/${book.type}/${book.slug}`}>
                     <BookCard book={book} index={index} />
@@ -109,10 +111,10 @@ export default function BookRankingTabs() {
             </Swiper>
 
             {/* --- Nút điều hướng --- */}
-            <button className="swiper-prev absolute top-1/2 left-0 -translate-y-1/2 bg-gray-200 hover:bg-gray-300 p-3 rounded-full shadow z-10">
+            <button className="swiper-prev absolute top-1/2 left-0 -translate-y-1/2 bg-gray-200 hover:bg-gray-300 p-2 sm:p-3 rounded-full shadow z-10">
               <ChevronLeft />
             </button>
-            <button className="swiper-next absolute top-1/2 right-0 -translate-y-1/2 bg-gray-200 hover:bg-gray-300 p-3 rounded-full shadow z-10">
+            <button className="swiper-next absolute top-1/2 right-0 -translate-y-1/2 bg-gray-200 hover:bg-gray-300 p-2 sm:p-3 rounded-full shadow z-10">
               <ChevronRight />
             </button>
           </div>

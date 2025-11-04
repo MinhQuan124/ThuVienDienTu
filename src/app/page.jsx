@@ -9,7 +9,7 @@ export default function Home() {
   return (
     <div className="bg-white">
       <Carousel />
-      <div className="mx-8">
+      <div className="mx-3 md:mx-8">
         <BookRankingTabs />
         <BookSection />
       </div>

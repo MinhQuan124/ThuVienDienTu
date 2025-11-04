@@ -1,11 +1,14 @@
 import axios from "axios";
+import { convertKeysToCamelCase } from "@/utils/convertKeysToCamelCase"; //Thêm dòng này
 
 const axiosClient = axios.create({
   baseURL: process.env.NEXT_PUBLIC_BASE_URL,
   headers: { "Content-Type": "application/json" },
 });
 
-//  Thêm Authorization header cho mọi request
+// ==========================
+// 🟢 Request Interceptor
+// ==========================
 axiosClient.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem("token");
@@ -15,23 +18,32 @@ axiosClient.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// ====== REFRESH TOKEN LOGIC ======
+// ==========================
+// 🟢 Refresh Token Logic
+// ==========================
 let isRefreshing = false;
 let refreshSubscribers = [];
 
-// Khi token mới được tạo, cho phép các request đang chờ tiếp tục
 function onRefreshed(newToken) {
   refreshSubscribers.forEach((callback) => callback(newToken));
   refreshSubscribers = [];
 }
 
-// Gọi lại các request đang chờ khi token mới có sẵn
 function addRefreshSubscriber(callback) {
   refreshSubscribers.push(callback);
 }
 
+// ==========================
+// 🟢 Response Interceptor
+// ==========================
 axiosClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    //Tự động convert toàn bộ dữ liệu từ PascalCase -> camelCase
+    if (response?.data) {
+      response.data = convertKeysToCamelCase(response.data);
+    }
+    return response;
+  },
   async (error) => {
     const originalRequest = error.config;
 
@@ -39,7 +51,7 @@ axiosClient.interceptors.response.use(
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
 
-      // Nếu đã có refresh đang chạy → chờ
+      // Nếu đang refresh → đợi
       if (isRefreshing) {
         return new Promise((resolve) => {
           addRefreshSubscriber((token) => {
@@ -56,33 +68,30 @@ axiosClient.interceptors.response.use(
         if (!refreshToken) throw new Error("Không có refresh token");
 
         const res = await axios.post(
-          "https://localhost:7095/api/auth/refresh",
+          `${process.env.NEXT_PUBLIC_BASE_URL}/api/auth/refresh`,
           { refreshToken }
         );
 
         const { accessToken, refreshToken: newRefreshToken } = res.data;
 
-        // Lưu token mới
+        //Cập nhật token mới
         localStorage.setItem("token", accessToken);
         localStorage.setItem("refreshToken", newRefreshToken);
 
-        // Báo lại cho các request đang chờ
         onRefreshed(accessToken);
         isRefreshing = false;
 
-        // Gắn token mới rồi gửi lại request ban đầu
+        //Gửi lại request cũ
         originalRequest.headers.Authorization = `Bearer ${accessToken}`;
         return axiosClient(originalRequest);
       } catch (err) {
         console.error("Lỗi khi refresh token:", err);
         isRefreshing = false;
 
-        // Nếu lỗi mạng tạm thời (không có phản hồi), đừng logout ngay
-        if (!err.response) {
-          return Promise.reject(err);
-        }
+        // Nếu không có phản hồi thì không logout
+        if (!err.response) return Promise.reject(err);
 
-        // Nếu server trả 401 hoặc 403 => refresh token hết hạn thật
+        // Nếu refresh token hết hạn
         if (err.response.status === 401 || err.response.status === 403) {
           localStorage.removeItem("token");
           localStorage.removeItem("refreshToken");

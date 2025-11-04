@@ -1,0 +1,122 @@
+/* ================================
+   📘 BookReaderFix.css
+   - Hiển thị sách kiểu 2 mặt
+   - Có scroll nếu nội dung dài
+   - Ẩn khung/bevel và bóng
+   ================================ */
+
+/* Ẩn viền & bóng mặc định */
+.book-inner .page {
+  height: 100% !important;
+  display: flex !important;
+  flex-direction: column;
+  background: #fff !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+
+/* ================================
+   📄 Cấu trúc trang
+   ================================ */
+.page-content {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 36px 48px;
+  background: #fffdf6; /* màu giấy */
+  box-sizing: border-box;
+  overflow: hidden; /* chặn tràn ngoài */
+  color: #222;
+  font-family: "Noto Serif", "Times New Roman", serif;
+  font-size: 16px;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* ================================
+   📚 Nội dung cuộn được
+   ================================ */
+.page-content .page-body {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding-right: 6px; /* tránh bị che scrollbar */
+  scrollbar-width: thin;
+  scrollbar-color: rgba(120, 120, 120, 0.3) transparent;
+}
+
+/* Scrollbar WebKit (Chrome/Safari/Edge) */
+.page-content .page-body::-webkit-scrollbar {
+  width: 8px;
+}
+.page-content .page-body::-webkit-scrollbar-thumb {
+  background-color: rgba(100, 100, 100, 0.3);
+  border-radius: 6px;
+}
+
+/* ================================
+   📘 Footer trang (số trang)
+   ================================ */
+.page-content .page-footer {
+  flex-shrink: 0;
+  text-align: right;
+  font-size: 0.85rem;
+  color: #6b6b6b;
+  margin-top: 8px;
+  border-top: 1px solid rgba(0, 0, 0, 0.05);
+  padding-top: 4px;
+}
+
+/* ================================
+   📋 Bảng trong nội dung
+   ================================ */
+.book-content table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  margin: 12px 0;
+  border: 1px solid #bbb;
+}
+
+.book-content th,
+.book-content td {
+  border: 1px solid #bbb;
+  padding: 6px 8px;
+  white-space: normal;
+  word-break: break-word;
+  text-align: left;
+  vertical-align: top;
+}
+
+.book-content th {
+  background: #f8f8f8;
+  font-weight: 600;
+}
+
+/* ================================
+   📘 Wrapper quanh flipbook
+   ================================ */
+.book-outer {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.book-inner-wrapper {
+  width: 95%;
+  height: 92%;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+}
+
+/* ================================
+   🧠 Mẹo hiển thị dấu tiếng Việt mượt
+   ================================ */
+.book-content {
+  font-feature-settings: "liga", "kern";
+}

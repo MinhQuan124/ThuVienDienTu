@@ -4,6 +4,7 @@ import BookReader from "@/components/books/BookReader";
 import { useEffect, useState } from "react";
 import axiosClient from "@/api/axiosClient";
 import { toast } from "react-hot-toast";
+import OrientationLock from "@/components/books/OrientationLock";
 
 export default function ReaderPage() {
   const { type, slug } = useParams();
@@ -14,8 +15,10 @@ export default function ReaderPage() {
   useEffect(() => {
     async function fetchBookAndPages() {
       try {
-        const bookRes = await axiosClient.get(`/books/${type}/${slug}`);
-        const pagesRes = await axiosClient.get(`/books/${type}/${slug}/pages`);
+        const bookRes = await axiosClient.get(`/api/books/${type}/${slug}`);
+        const pagesRes = await axiosClient.get(
+          `/api/books/${type}/${slug}/pages`
+        );
         setBook({ ...bookRes.data, pages: pagesRes.data });
       } catch (err) {
         console.error("Lỗi khi gọi API sách:", err);
@@ -25,26 +28,8 @@ export default function ReaderPage() {
         setLoading(false);
       }
     }
-
     fetchBookAndPages();
   }, [type, slug]);
-
-  // 🔹 Trả sách khi thoát
-  useEffect(() => {
-    const handleUnload = async () => {
-      if (book) {
-        try {
-          await axiosClient.post(`/books/${book.id}/return`);
-          console.log("Đã trả sách khi thoát!");
-        } catch (err) {
-          console.error("Lỗi khi trả sách:", err);
-        }
-      }
-    };
-
-    window.addEventListener("beforeunload", handleUnload);
-    return () => window.removeEventListener("beforeunload", handleUnload);
-  }, [book]);
 
   if (loading)
     return (
@@ -56,10 +41,13 @@ export default function ReaderPage() {
 
   if (error || !book)
     return (
-      <div className="text-center py-10 text-red-500">
-        Không tìm thấy sách hoặc nội dung.
-      </div>
+      <div className="text-center py-10 text-red-500">Không tìm thấy sách.</div>
     );
 
-  return <BookReader book={book} />;
+  return (
+    <>
+      {/* <OrientationLock /> */}
+      <BookReader book={book} />
+    </>
+  );
 }

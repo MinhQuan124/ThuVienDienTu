@@ -1,31 +1,14 @@
 import axiosClient from "./axiosClient";
 
 const authApi = {
-  //  Đăng nhập
   login: async (data) => {
-    const res = await axiosClient.post("/auth/login", data);
-    const result = res?.data;
-
-    if (result?.token) {
-      localStorage.setItem("token", result.token);
-      localStorage.setItem("userEmail", result.user.email);
-      localStorage.setItem("userRole", result.user.role);
-      localStorage.setItem("userName", result.user.fullName);
-    }
-
-    return result;
+    const res = await axiosClient.post("/api/auth/login", data);
+    return res?.data; // chỉ trả về data, không đụng đến localStorage
   },
 
-  // Lấy thông tin user hiện tại
-  getProfile: () => axiosClient.get("/user/profile"),
+  getProfile: () => axiosClient.get("/api/user/profile"),
 
-  // Cập nhật thông tin
-  updateProfile: (data) => axiosClient.put("/user/profile", data),
-
-  // Đăng xuất
-  logout: () => {
-    localStorage.clear();
-  },
+  updateProfile: (data) => axiosClient.put("/api/user/profile", data),
 };
 
 export default authApi;

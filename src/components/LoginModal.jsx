@@ -16,8 +16,9 @@ import CloseIcon from "@mui/icons-material/Close";
 import MailOutlineIcon from "@mui/icons-material/MailOutline";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import { GoogleIcon } from "@/icons";
-import authApi from "@/api/authApi";
 import { useRouter } from "next/navigation";
+import { useContext } from "react";
+import { AuthContext } from "@/contexts/AuthContext"; // <-- import AuthContext
 
 export default function LoginModal({ open, onClose, onLoginSuccess }) {
   const [email, setEmail] = React.useState("");
@@ -26,7 +27,9 @@ export default function LoginModal({ open, onClose, onLoginSuccess }) {
   const [loading, setLoading] = React.useState(false);
   const router = useRouter();
 
-  //  Xử lý đăng nhập dùng authApi
+  const { login } = useContext(AuthContext); // <-- lấy login từ context
+
+  // Xử lý đăng nhập
   const handleLogin = async () => {
     if (!email || !password) {
       setError("Vui lòng nhập email và mật khẩu!");
@@ -34,33 +37,24 @@ export default function LoginModal({ open, onClose, onLoginSuccess }) {
     }
 
     setLoading(true);
+    setError("");
+
     try {
-      const data = await authApi.login({ email, password });
+      const result = await login({ email, password });
 
-      if (!data?.token) {
-        throw new Error("Phản hồi từ máy chủ không hợp lệ!");
+      if (result.success) {
+        // báo cho component cha
+        if (onLoginSuccess) {
+          onLoginSuccess(result.user);
+        }
+
+        onClose();
+      } else {
+        setError(result.message || "Đăng nhập thất bại!");
       }
-
-      //  Lưu thông tin (đã làm trong authApi nhưng thêm để chắc)
-      localStorage.setItem("token", data.token);
-      localStorage.setItem("refreshToken", data.refreshToken);
-      localStorage.setItem("userEmail", data.user.email);
-      localStorage.setItem("userRole", data.user.role);
-      localStorage.setItem("userName", data.user.fullName);
-
-      setError("");
-
-      // Gọi callback nếu có (báo cho AppBar biết user mới)
-      if (onLoginSuccess) {
-        onLoginSuccess(data.user);
-      }
-
-      onClose();
     } catch (err) {
       console.error("Lỗi đăng nhập:", err);
-      setError(
-        err.response?.data?.message || err.message || "Đăng nhập thất bại!"
-      );
+      setError(err.message || "Đăng nhập thất bại!");
     } finally {
       setLoading(false);
     }

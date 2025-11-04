@@ -1,4 +1,5 @@
 "use client";
+
 import { ChevronLeft, ChevronRight } from "@mui/icons-material";
 import { useKeenSlider } from "keen-slider/react";
 import Image from "next/image";
@@ -32,46 +33,50 @@ export default function Carousel() {
   ];
 
   return (
-    <div className="relative w-full overflow-hidden">
-      <div ref={sliderRef} className="keen-slider w-full">
+    <div className="relative w-full aspect-[16/5] md:aspect-[16/4] overflow-hidden mt-4 sm-mt-0">
+      <div ref={sliderRef} className="keen-slider w-full h-full touch-pan-x">
         {slides.map((slide, index) => (
-          <div key={index} className="keen-slider__slide relative">
+          <div
+            key={index}
+            className="keen-slider__slide relative w-full h-full"
+          >
             <Link href={slide.linkTo}>
-              <div className="relative w-full h-[480px] md:h-[550px] lg:h-[600px]">
-                <Image
-                  src={slide.image}
-                  alt={`slide-${index}`}
-                  fill
-                  className="object-cover object-center"
-                  priority={index === 0}
-                />
-              </div>
+              <Image
+                src={slide.image}
+                alt={`slide-${index}`}
+                fill
+                sizes="(max-width: 768px) 100vw, 1200px"
+                className="object-cover" // dùng object-cover để ảnh full khung
+                priority={index === 0}
+              />
             </Link>
           </div>
         ))}
       </div>
 
-      {/* Nút điều hướng */}
+      {/* Nút điều hướng trái */}
       <button
         onClick={() => instanceRef.current?.prev()}
-        className="absolute left-5 top-1/2 -translate-y-1/2 bg-black/40 text-white w-10 h-10 flex items-center justify-center rounded-full hover:bg-black/60 transition"
+        className="absolute top-1/2 -translate-y-1/2 left-2 sm:left-5 bg-black/40 text-white w-8 h-8 sm:w-10 sm:h-10 flex items-center justify-center rounded-full hover:bg-black/60 transition"
       >
-        <ChevronLeft fontSize="medium" />
+        <ChevronLeft fontSize="small" />
       </button>
+
+      {/* Nút điều hướng phải */}
       <button
         onClick={() => instanceRef.current?.next()}
-        className="absolute right-5 top-1/2 -translate-y-1/2 bg-black/40 text-white w-10 h-10 flex items-center justify-center rounded-full hover:bg-black/60 transition"
+        className="absolute top-1/2 -translate-y-1/2 right-2 sm:right-5 bg-black/40 text-white w-8 h-8 sm:w-10 sm:h-10 flex items-center justify-center rounded-full hover:bg-black/60 transition"
       >
-        <ChevronRight fontSize="medium" />
+        <ChevronRight fontSize="small" />
       </button>
 
       {/* Dots */}
-      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-3">
+      <div className="absolute bottom-2 sm:bottom-4 left-1/2 -translate-x-1/2 flex gap-2 sm:gap-3">
         {slides.map((_, idx) => (
           <button
             key={idx}
             onClick={() => instanceRef.current?.moveToIdx(idx)}
-            className={`w-3 h-3 rounded-full transition ${
+            className={`w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full transition ${
               currentSlide === idx ? "bg-white" : "bg-gray-400/70"
             }`}
           />

@@ -33,12 +33,11 @@ export default function BookDetailPage() {
     if (fetchedBook) setBook(fetchedBook);
   }, [fetchedBook]);
 
-  //  Đưa fetchReadingStatus ra ngoài để tái sử dụng
   const fetchReadingStatus = async () => {
     if (!book) return;
     setLoadingStatus(true);
     try {
-      const res = await axiosClient.get(`/books/${book.id}/status`);
+      const res = await axiosClient.get(`/api/books/${book.id}/status`);
       setIsReading(res.data.isReading);
       setLastPage(res.data.lastPage || 1);
     } catch {
@@ -48,7 +47,6 @@ export default function BookDetailPage() {
     }
   };
 
-  // Gọi khi book thay đổi
   useEffect(() => {
     fetchReadingStatus();
   }, [book]);
@@ -59,10 +57,9 @@ export default function BookDetailPage() {
       <p className="text-center py-30 text-red-500">Không tìm thấy sách</p>
     );
 
-  //  Bắt đầu đọc
   const handleStartReading = async () => {
     try {
-      const res = await axiosClient.post(`/books/${book.id}/read`);
+      const res = await axiosClient.post(`/api/books/${book.id}/read`);
       if (res.status === 200) {
         toast.success("Bắt đầu đọc sách!");
         setBook((prev) => ({
@@ -77,27 +74,23 @@ export default function BookDetailPage() {
     }
   };
 
-  //  Tiếp tục đọc
   const handleContinue = () => {
     router.push(`/reader/${book.type}/${book.slug}?page=${lastPage}`);
   };
 
-  //  Trả sách
   const handleReturnBook = async () => {
     try {
-      const res = await axiosClient.post(`/books/${book.id}/return`);
+      const res = await axiosClient.post(`/api/books/${book.id}/return`);
       if (res.status === 200) {
         toast.success("Đã trả sách thành công!");
 
         await fetchReadingStatus();
 
-        // Cập nhật lại số lượng sách trong UI
         setBook((prev) => ({
           ...prev,
           quantity: prev.quantity + 1,
         }));
 
-        // Cập nhật lại trạng thái
         setIsReading(false);
       }
     } catch (err) {
@@ -106,29 +99,31 @@ export default function BookDetailPage() {
   };
 
   return (
-    <div className="container mx-auto my-10">
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+    <div className="container mx-auto my-10 px-4 md:px-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
         {/* Ảnh sách */}
-        <div className="flex justify-center relative">
-          <img
-            src={book.imageUrl}
-            alt={book.title}
-            width={300}
-            height={400}
-            className="rounded-lg shadow-md object-cover h-[500px] w-[350px]"
-          />
-          <div
-            className={`absolute top-0 right-17.5 text-xs font-bold px-2 py-1 rounded-tr-lg rounded-bl-lg ${
-              book.vip ? "bg-blue-500 text-white" : "bg-gray-500 text-black"
-            }`}
-          >
-            {book.vip ? "THÀNH VIÊN" : "MIỄN PHÍ"}
+        <div className="flex justify-center sm:justify-end">
+          <div className="relative inline-block">
+            <img
+              src={book.imageUrl}
+              alt={book.title}
+              className="rounded-lg shadow-md object-cover h-[450px] w-[300px] sm:h-[480px] sm:w-[320px] md:h-[500px] md:w-[350px]"
+            />
+            <div
+              className={`absolute top-0 right-0 text-xs font-bold px-2 py-1 rounded-tr-lg rounded-bl-lg ${
+                book.vip ? "bg-blue-500 text-white" : "bg-gray-500 text-black"
+              }`}
+            >
+              {book.vip ? "THÀNH VIÊN" : "MIỄN PHÍ"}
+            </div>
           </div>
         </div>
 
         {/* Thông tin sách */}
-        <div className="md:col-span-2 mr-10">
-          <h1 className="text-3xl font-bold uppercase">{book.title}</h1>
+        <div className="md:col-span-2 md:mr-10 text-center md:text-left">
+          <h1 className="text-2xl md:text-3xl font-bold uppercase mb-4">
+            {book.title}
+          </h1>
 
           <BookMeta
             author={book.author}
@@ -139,12 +134,12 @@ export default function BookDetailPage() {
             quantity={book.quantity}
           />
 
-          <div className="border-1 border-gray-300 my-6"></div>
+          <div className="border-t border-gray-300 my-6"></div>
 
           {/* ====== Nút hành động ====== */}
-          <div className="flex flex-wrap items-center gap-4 mb-6">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-center gap-4 mb-6 justify-center md:justify-start">
             {loadingStatus ? (
-              <button className="px-6 py-3 font-bold rounded-lg bg-gray-300 text-gray-600 cursor-not-allowed">
+              <button className="w-full sm:w-auto px-6 py-3 font-bold rounded-lg bg-gray-300 text-gray-600 cursor-not-allowed">
                 Đang kiểm tra trạng thái...
               </button>
             ) : isReading ? (
@@ -152,7 +147,7 @@ export default function BookDetailPage() {
                 {/* Tiếp tục đọc */}
                 <button
                   onClick={handleContinue}
-                  className="px-6 py-3 bg-green-500 font-bold text-white rounded-lg hover:bg-green-600 flex items-center cursor-pointer"
+                  className="w-full sm:w-auto px-6 py-3 bg-green-500 font-bold text-white rounded-lg hover:bg-green-600 flex items-center justify-center cursor-pointer"
                 >
                   <BookIcon />
                   <span className="ml-2">Tiếp tục đọc</span>
@@ -161,7 +156,7 @@ export default function BookDetailPage() {
                 {/* Trả sách */}
                 <button
                   onClick={handleReturnBook}
-                  className="px-6 py-3 bg-slate-500 font-bold text-white rounded-lg hover:bg-slate-600 flex items-center cursor-pointer"
+                  className="w-full sm:w-auto px-6 py-3 bg-slate-500 font-bold text-white rounded-lg hover:bg-slate-600 flex items-center justify-center cursor-pointer"
                 >
                   <span className="ml-2">Trả sách</span>
                 </button>
@@ -169,7 +164,7 @@ export default function BookDetailPage() {
             ) : book.quantity <= 0 ? (
               <button
                 disabled
-                className="px-6 py-3 font-bold rounded-lg flex items-center bg-gray-400 text-white cursor-not-allowed"
+                className="w-full sm:w-auto px-6 py-3 font-bold rounded-lg flex items-center justify-center bg-gray-400 text-white cursor-not-allowed"
               >
                 <BookIcon />
                 <span className="ml-2">Hết sách</span>
@@ -177,7 +172,7 @@ export default function BookDetailPage() {
             ) : (
               <button
                 onClick={handleStartReading}
-                className="px-6 py-3 font-bold rounded-lg flex items-center bg-blue-500 text-white hover:bg-blue-600 cursor-pointer"
+                className="w-full sm:w-auto px-6 py-3 font-bold rounded-lg flex items-center justify-center bg-blue-500 text-white hover:bg-blue-600 cursor-pointer"
               >
                 <BookIcon />
                 <span className="ml-2">Đọc ngay</span>
@@ -185,13 +180,13 @@ export default function BookDetailPage() {
             )}
 
             {/* Đọc PDF */}
-            <button className="flex px-6 py-3 bg-red-500 font-bold text-white rounded-lg hover:bg-red-600 cursor-pointer">
+            <button className="w-full sm:w-auto flex justify-center px-6 py-3 bg-red-500 font-bold text-white rounded-lg hover:bg-red-600 cursor-pointer">
               <DocumentIcon />
               <span className="ml-2">Đọc PDF</span>
             </button>
 
             {/* Thuê sách */}
-            <button className="flex flex-row items-center px-6 py-1 bg-green-500 font-bold text-white rounded-lg hover:bg-green-600 cursor-pointer">
+            <button className="w-full sm:w-auto flex flex-row items-center justify-center px-6 py-2 bg-green-500 font-bold text-white rounded-lg hover:bg-green-600 cursor-pointer">
               <CoinIcon css={"size-6"} />
               <div className="flex flex-col ml-2 text-left">
                 <span>Thuê sách</span>
@@ -199,34 +194,40 @@ export default function BookDetailPage() {
               </div>
             </button>
 
-            {/* Yêu thích */}
-            <button className="flex flex-col items-center cursor-pointer hover:text-red-500 hover:bg-slate-100 px-2 py-1 rounded-xl">
-              <HeartIcon css={"size-6"} />
-              <span className="text-sm">Yêu thích</span>
-            </button>
+            {/* Các nút icon nhỏ */}
+            <div className="flex flex-wrap justify-center md:justify-start gap-3 mt-2">
+              <button className="flex flex-col items-center cursor-pointer hover:text-red-500 hover:bg-slate-100 px-2 py-1 rounded-xl">
+                <HeartIcon css={"size-6"} />
+                <span className="text-sm">Yêu thích</span>
+              </button>
 
-            {/* Chia sẻ */}
-            <button className="flex flex-col items-center cursor-pointer hover:text-blue-500 hover:bg-slate-100 px-2 py-1 rounded-xl">
-              <ShareIcon />
-              <span className="text-sm">Chia sẻ</span>
-            </button>
+              <button className="flex flex-col items-center cursor-pointer hover:text-blue-500 hover:bg-slate-100 px-2 py-1 rounded-xl">
+                <ShareIcon />
+                <span className="text-sm">Chia sẻ</span>
+              </button>
 
-            {/* Bình luận */}
-            <button className="flex flex-col items-center cursor-pointer hover:text-green-400 hover:bg-slate-100 px-2 py-1 rounded-xl">
-              <CommentIcon />
-              <span className="text-sm">Bình luận</span>
-            </button>
+              <button className="flex flex-col items-center cursor-pointer hover:text-green-400 hover:bg-slate-100 px-2 py-1 rounded-xl">
+                <CommentIcon />
+                <span className="text-sm">Bình luận</span>
+              </button>
+            </div>
           </div>
 
           {/* Giới thiệu */}
-          <div className="my-6">
-            <h1 className="font-bold text-xl mb-2">Giới thiệu</h1>
-            <p className={`${isExpanded ? "" : "line-clamp-4"}`}>
+          <div className="my-6 text-justify">
+            <h1 className="font-bold text-xl mb-2 text-center md:text-left">
+              Giới thiệu
+            </h1>
+            <p
+              className={`${
+                isExpanded ? "" : "line-clamp-4"
+              } text-base leading-relaxed`}
+            >
               {book.description}
             </p>
             <button
               onClick={() => setIsExpanded(!isExpanded)}
-              className="mt-2 text-blue-500 hover:underline cursor-pointer"
+              className="mt-2 text-blue-500 hover:underline cursor-pointer text-sm"
             >
               {isExpanded ? "Thu gọn" : "Xem thêm"}
             </button>
