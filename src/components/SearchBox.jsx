@@ -15,7 +15,7 @@ import {
 } from "@mui/material";
 import { Search, Close } from "@mui/icons-material";
 import { useRouter } from "next/navigation";
-import { searchBooks } from "@/api/booksApi"; // ← API bạn tạo ở trên
+import { searchBooks } from "@/api/booksApi";
 
 export default function SearchBox() {
   const [searchText, setSearchText] = useState("");

@@ -1,416 +1,465 @@
 "use client";
 
-import * as React from "react";
+import React from "react";
 import AppBar from "@mui/material/AppBar";
 import Toolbar from "@mui/material/Toolbar";
-import Typography from "@mui/material/Typography";
 import Menu from "@mui/material/Menu";
 import Container from "@mui/material/Container";
-import Tooltip from "@mui/material/Tooltip";
 import MenuItem from "@mui/material/MenuItem";
 import Image from "next/image";
 import Link from "next/link";
-
+import { Avatar, Box, Button, IconButton, Popper, Paper } from "@mui/material";
 import {
-  CoinIcon,
-  DocumentCurrencyIcon,
-  HeartIcon,
-  LogoutIcon,
-  PlayIcon,
-  UserIcon,
-  WalletIcon,
-} from "@/icons";
-import routes from "@/routes";
-import UserBadge from "./UserBadge";
-import SupportTab from "./SupportTab";
-import LoginModal from "@/components/LoginModal"; //  Modal đăng nhập
-import authApi from "@/api/authApi"; //  sử dụng authApi
-import SearchBox from "./SearchBox"; // Import SearchBox component
-import { Avatar, Box, Button, IconButton } from "@mui/material";
-import {
-  CardMembership,
-  Close,
-  Notifications,
   Search,
+  MenuBook,
+  KeyboardArrowDown,
+  AutoStories,
 } from "@mui/icons-material";
+import { useRouter, usePathname } from "next/navigation";
+import { LogoutIcon, UserIcon } from "@/icons";
+
+import routes from "@/routes";
+import SupportTab from "./SupportTab";
+import LoginModal from "@/components/LoginModal";
 import SearchBoxMobile from "./SearchBoxMobile";
 import MobileNavbar from "./MobileNavbar";
+import useCategories from "@/hooks/useCategories";
+import { slugify } from "@/utils/slugify";
+import { AuthContext } from "@/contexts/AuthContext";
+import NotificationBell from "./NotificationBell";
+import SearchDialog from "@/components/search/SearchDialog";
 
 function ResponsiveAppBar() {
-  const [anchorElNav, setAnchorElNav] = React.useState(null);
+  const router = useRouter();
+  const pathname = usePathname();
+
   const [anchorElUser, setAnchorElUser] = React.useState(null);
+  const [anchorElCategory, setAnchorElCategory] = React.useState(null);
   const [showSupport, setShowSupport] = React.useState(false);
-  const [user, setUser] = React.useState(null);
-  const [openLogin, setOpenLogin] = React.useState(false); // state modal login
-  const [showMobileSearch, setShowMobileSearch] = React.useState(false); // State cho thanh tìm kiếm mobile
+  const [openLogin, setOpenLogin] = React.useState(false);
+  const [showMobileSearch, setShowMobileSearch] = React.useState(false);
+  const [openSearchDialog, setOpenSearchDialog] = React.useState(false);
 
-  //Lấy thông tin người dùng
-  React.useEffect(() => {
-    const token = localStorage.getItem("token");
-    const storedUser = localStorage.getItem("user");
+  const { user, logout } = React.useContext(AuthContext);
+  const { categories, loading } = useCategories();
 
-    //  Khôi phục user từ localStorage
-    if (storedUser) {
-      setUser(JSON.parse(storedUser));
-    }
+  const handleLogout = React.useCallback(() => {
+    setAnchorElUser(null);
+    logout();
+    router.push("/");
+  }, [logout, router]);
 
-    //  Nếu có token, xác thực lại
-    if (token) {
-      authApi
-        .getProfile()
-        .then((res) => {
-          setUser(res.data);
-          localStorage.setItem("user", JSON.stringify(res.data));
-        })
-        .catch((err) => {
-          console.error("Lỗi khi lấy thông tin user:", err);
-        });
-    } else {
-      setUser(null);
-      localStorage.removeItem("user");
-    }
+  const handleUserMenuOpen = React.useCallback((event) => {
+    setAnchorElUser(event.currentTarget);
   }, []);
 
-  React.useEffect(() => {
-    if (user) {
-      console.log("✅ Dữ liệu user sau khi set:", user);
-    }
-  }, [user]);
+  const handleUserMenuClose = React.useCallback(() => {
+    setAnchorElUser(null);
+  }, []);
 
-  // Callback khi đăng nhập thành công
-  const handleLoginSuccess = (userData) => {
-    setUser(userData);
-    localStorage.setItem("user", JSON.stringify(userData));
-    setOpenLogin(false);
-  };
 
-  const handleLogout = () => {
-    authApi.logout();
-    setUser(null);
-  };
-
-  const handleOpenNavMenu = (event) => setAnchorElNav(event.currentTarget);
-  const handleOpenUserMenu = (event) => setAnchorElUser(event.currentTarget);
-  const handleCloseNavMenu = () => setAnchorElNav(null);
-  const handleCloseUserMenu = () => setAnchorElUser(null);
-
-  const handleMobileSearchClick = () => {
-    setShowMobileSearch(true);
-  };
-
-  const handleMobileSearchClose = () => {
-    setShowMobileSearch(false);
-  };
 
   return (
     <AppBar
-      position="fixed"
-      component="header"
-      sx={{ backgroundColor: "white" }}
+      data-site-header
+      position="sticky"
+      elevation={0}
+      sx={{
+        backgroundColor: "rgba(255,255,255,0.97)",
+        color: "#102f5f",
+        borderBottom: "1px solid #e4eaf2",
+        boxShadow: "0 2px 14px rgba(15, 39, 73, 0.035)",
+        backdropFilter: "blur(12px)",
+      }}
     >
       <Container maxWidth="xl">
         <Toolbar
           disableGutters
           sx={{
-            minHeight: "64px",
+            minHeight: { xs: 62, md: 72 },
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
-            position: "relative",
+            gap: { xs: 1, lg: 2 },
           }}
         >
-          {/* Logo - Ẩn text trên mobile */}
-          <Link href="/">
-            <Box sx={{ display: "flex", alignItems: "center", mr: 2 }}>
+          {/* LOGO */}
+          <Link href="/" style={{ textDecoration: "none" }}>
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                gap: { xs: 1, md: 1.25 },
+                minWidth: { xs: "auto", md: 218 },
+                flexShrink: 0,
+              }}
+            >
               <Image
-                src="/logo-tv-vp.webp"
-                alt="Logo"
-                width={80}
-                height={80}
-                className="h-16 w-auto py-1 md:h-20"
+                src="/logo-pt.jpg"
+                alt="Thư viện tỉnh Phú Thọ"
+                width={64}
+                height={64}
+                className="h-11 w-11 object-contain md:h-[54px] md:w-[54px]"
                 priority
               />
-              {/* Text chỉ hiển thị trên desktop */}
-              <span className="text-black leading-tight font-bold pl-1 hidden lg:block">
-                THƯ VIỆN ĐIỆN TỬ <br />
-                TỈNH VĨNH PHÚC
-              </span>
+
+              <Box>
+                <Box
+                  sx={{
+                    fontSize: 10,
+                    fontWeight: 800,
+                    letterSpacing: "0.045em",
+                    color: "#17365f",
+                    lineHeight: 1.25,
+                  }}
+                >
+                  THƯ VIỆN
+                </Box>
+                <Box
+                  sx={{
+                    fontSize: 15,
+                    fontWeight: 800,
+                    letterSpacing: "-0.02em",
+                    color: "#123d70",
+                    lineHeight: 1.25,
+                  }}
+                >
+                  TỈNH PHÚ THỌ
+                </Box>
+                <Box
+                  sx={{
+                    fontSize: 9,
+                    color: "#64748b",
+                    marginTop: 0.25,
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  Kho tri thức số phục vụ cộng đồng
+                </Box>
+              </Box>
             </Box>
           </Link>
 
-          {/* Menu desktop */}
+          {/* DESKTOP MENU */}
           <Box
             sx={{
               flexGrow: 1,
               display: { xs: "none", md: "flex" },
               justifyContent: "center",
               alignItems: "center",
-              gap: 3,
+              gap: { md: 1.5, lg: 2.25, xl: 3 },
+              mx: { md: 1, lg: 2 },
+              whiteSpace: "nowrap",
             }}
           >
-            <Link
-              href={routes.ebook}
-              className="nav-link-text whitespace-nowrap"
-            >
-              Sách Điện Tử
+            <Link href="/" className="nav-link-text">
+              Trang chủ
             </Link>
-            <Link
-              href={routes.sachNoi}
-              className="nav-link-text whitespace-nowrap"
-            >
-              Sách Nói
-            </Link>
-            <Link
-              href={routes.theLoai}
-              className="nav-link-text whitespace-nowrap"
-            >
-              Thể Loại
-            </Link>
-            <Link
-              href={routes.tacGia}
-              className="nav-link-text whitespace-nowrap"
-            >
-              Tác Giả
-            </Link>
-            <Link
-              href={routes.dienDan}
-              className="nav-link-text whitespace-nowrap"
-            >
-              Diễn Đàn
-            </Link>
-            <span
-              className="nav-link-text cursor-pointer whitespace-nowrap"
-              onClick={() => setShowSupport(true)}
-            >
-              Hỗ Trợ
-            </span>
 
-            <SupportTab
-              open={showSupport}
-              onClose={() => setShowSupport(false)}
-            />
+            {/* KHO TÀI LIỆU */}
+            <Box
+              onMouseEnter={(event) => setAnchorElCategory(event.currentTarget)}
+              onMouseLeave={() => setAnchorElCategory(null)}
+              sx={{
+                position: "relative",
+                display: "flex",
+                alignItems: "center",
+                cursor: "pointer",
+              }}
+            >
+              <span className="nav-link-text">Kho tài liệu</span>
+              <KeyboardArrowDown
+                sx={{
+                  ml: 0.3,
+                  fontSize: 18,
+                  color: "#64748b",
+                }}
+              />
+
+              <Popper
+                open={Boolean(anchorElCategory)}
+                anchorEl={anchorElCategory}
+                placement="bottom-start"
+                disablePortal
+              >
+                <Paper
+                  onMouseEnter={() => setAnchorElCategory(anchorElCategory)}
+                  onMouseLeave={() => setAnchorElCategory(null)}
+                  sx={{
+                    mt: 2,
+                    borderRadius: 3,
+                    minWidth: 280,
+                    p: 1,
+                    maxHeight: 500,
+                    overflowY: "auto",
+                    border: "1px solid #e5e7eb",
+                    boxShadow: "0 15px 40px rgba(0,0,0,0.08)",
+                  }}
+                >
+                  <MenuItem
+                    component={Link}
+                    href={routes.ebook}
+                    onClick={() => setAnchorElCategory(null)}
+                  >
+                    <AutoStories
+                      fontSize="small"
+                      sx={{ mr: 1.5, color: "#2563eb" }}
+                    />
+                    Sách điện tử
+                  </MenuItem>
+
+                  <Box
+                    sx={{
+                      my: 1,
+                      borderTop: "1px solid #e5e7eb",
+                    }}
+                  />
+
+                  <Box
+                    sx={{
+                      px: 2,
+                      py: 1,
+                      fontSize: 12,
+                      fontWeight: 700,
+                      color: "#64748b",
+                      textTransform: "uppercase",
+                    }}
+                  >
+                    Thể loại sách
+                  </Box>
+
+                  {loading ? (
+                    <MenuItem disabled>Đang tải...</MenuItem>
+                  ) : categories?.length > 0 ? (
+                    categories.map((category) => (
+                      <MenuItem
+                        key={category.id}
+                        component={Link}
+                        href={`/sach-dien-tu?category=${encodeURIComponent(
+                          slugify(category.name),
+                        )}`}
+                        onClick={() => setAnchorElCategory(null)}
+                      >
+                        {category.name}
+                      </MenuItem>
+                    ))
+                  ) : (
+                    <MenuItem disabled>Không có dữ liệu</MenuItem>
+                  )}
+                </Paper>
+              </Popper>
+            </Box>
+
+            <Link href={routes.tacGia} className="nav-link-text">
+              Tác giả
+            </Link>
+
+            <Link href={routes.dienDan} className="nav-link-text">
+              Diễn đàn
+            </Link>
+
+            <Link href="/tin-tuc" className="nav-link-text">
+              Tin tức
+            </Link>
+
+           
           </Box>
 
-          {/* Phần bên phải */}
-          <Box
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              gap: 1,
-            }}
-          >
-            {/* Trên desktop: Hiển thị đầy đủ */}
+          {/* RIGHT SIDE */}
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
+            {/* DESKTOP */}
             <Box
               sx={{
                 display: { xs: "none", md: "flex" },
                 alignItems: "center",
-                gap: 1,
+                gap: 1.5,
               }}
             >
-              {/* Ô tìm kiếm - Sử dụng SearchBox component */}
-              <SearchBox />
+              <Button
+                startIcon={<Search />}
+                onClick={() => setOpenSearchDialog(true)}
+                sx={{
+                  borderRadius: "999px",
+                  backgroundColor: "#f7f9fc",
+                  border: "1px solid #dfe7f1",
+                  color: "#64748b",
+                  textTransform: "none",
+                  fontSize: 13,
+                  fontWeight: 500,
+                  minWidth: { md: 190, lg: 225, xl: 250 },
+                  height: 42,
+                  px: 1.75,
+                  justifyContent: "flex-start",
+                  whiteSpace: "nowrap",
+                  "& .MuiButton-startIcon": {
+                    color: "#526985",
+                    mr: 1,
+                  },
+                  "&:hover": {
+                    backgroundColor: "#eef4fb",
+                    borderColor: "#c7d8ed",
+                  },
+                }}
+              >
+                Tra cứu tài liệu...
+              </Button>
 
-              {/* Gói thành viên */}
-              <Link href="/goi-thanh-vien">
-                <Button
-                  variant="outlined"
-                  startIcon={<CardMembership />}
-                  sx={{
-                    borderRadius: "999px",
-                    borderColor: "blue",
-                    color: "blue",
-                    textTransform: "none",
-                    fontWeight: "bold",
-                    px: 2.5,
-                    py: 1,
-                    "&:hover": { borderColor: "darkblue", color: "darkblue" },
-                  }}
-                >
-                  Gói thành viên
-                </Button>
-              </Link>
-
-              {/* CHỈ HIỂN THỊ CHUÔNG + AVATAR KHI ĐÃ LOGIN */}
               {user ? (
                 <>
-                  <Tooltip title="Thông báo">
-                    <IconButton sx={{ p: 1, border: 1, color: "gray" }}>
-                      <Notifications sx={{ color: "black" }} />
-                    </IconButton>
-                  </Tooltip>
+                  {/* THÔNG BÁO */}
+                  <NotificationBell />
 
-                  <div>
-                    <IconButton
-                      onClick={handleOpenUserMenu}
-                      sx={{ p: 0, border: 1, color: "gray" }}
-                    >
-                      <Avatar alt="User Avatar" src="/default-avatar.png" />
-                    </IconButton>
+                  {/* AVATAR */}
+                  <IconButton
+                    onClick={handleUserMenuOpen}
+                    aria-label="Mở menu tài khoản"
+                    sx={{
+                      p: 0.25,
+                      border: "1px solid #e2e8f0",
+                      backgroundColor: "#ffffff",
+                      "&:hover": { backgroundColor: "#f1f5f9" },
+                    }}
+                  >
+                    <Avatar
+                      src={user?.avatar || "/default-avatar.png"}
+                      alt={user?.fullName || "Người dùng"}
+                      sx={{ width: 38, height: 38 }}
+                    />
+                  </IconButton>
 
-                    <Menu
-                      sx={{
-                        mt: "45px",
-                        "& .MuiPaper-root": { minWidth: 260, maxWidth: 280 },
-                      }}
-                      id="menu-appbar"
-                      anchorEl={anchorElUser}
-                      open={Boolean(anchorElUser)}
-                      onClose={handleCloseUserMenu}
-                      anchorOrigin={{ vertical: "top", horizontal: "right" }}
-                      transformOrigin={{ vertical: "top", horizontal: "right" }}
-                    >
-                      {" "}
-                      {/* Thông tin user + nâng cấp */}{" "}
-                      <Box sx={{ p: 2, borderBottom: "1px solid #e0e0e0" }}>
-                        {" "}
-                        <Typography variant="subtitle1" fontWeight="bold">
-                          {" "}
-                          <div className="flex items-center">
-                            {" "}
-                            <span className="text-black mr-2">
-                              {user.fullName}
-                            </span>{" "}
-                            <UserBadge type="diamond" />{" "}
-                          </div>{" "}
-                        </Typography>{" "}
-                        <Typography variant="body2" color="text.secondary">
-                          {" "}
-                          Nâng cấp tài khoản để có trải nghiệm tốt hơn.{" "}
-                        </Typography>{" "}
-                        <Link href="/goi-thanh-vien">
-                          {" "}
-                          <Button
-                            fullWidth
-                            variant="contained"
-                            sx={{
-                              mt: 1,
-                              borderRadius: "8px",
-                              backgroundColor: "#0099FF",
-                              color: "white",
-                              fontWeight: "bold",
-                              "&:hover": { backgroundColor: "#00CCFF" },
-                            }}
-                          >
-                            {" "}
-                            Nâng cấp ngay{" "}
-                          </Button>{" "}
-                        </Link>{" "}
-                      </Box>{" "}
-                      <div className="flex items-center gap-24 text-sm font-bold justify-between mx-4 my-3 text-black">
-                        {" "}
-                        <div className="flex items-center">
-                          {" "}
-                          <WalletIcon /> <span className="ml-2">Xu</span>{" "}
-                        </div>{" "}
-                        <div className="flex items-center">
-                          {" "}
-                          <span className="pr-1">0</span>{" "}
-                          <CoinIcon css={"size-5"} />{" "}
-                          <Link href="/nap-xu">
-                            {" "}
-                            <button className="bg-red-500 px-2 py-0.5 rounded-xl text-white cursor-pointer hover:bg-red-600 ml-2">
-                              {" "}
-                              + Nạp{" "}
-                            </button>{" "}
-                          </Link>{" "}
-                        </div>{" "}
-                      </div>{" "}
-                      <div className="border border-[#e0e0e0] border-b-0 mb-2"></div>{" "}
-                      {/* Menu item */}{" "}
-                      <Link href="/user/profile">
-                        {" "}
-                        <MenuItem onClick={handleCloseUserMenu}>
-                          {" "}
-                          <span className="flex items-center gap-2 text-sm font-bold text-black">
-                            {" "}
-                            <span>
-                              {" "}
-                              <UserIcon />{" "}
-                            </span>{" "}
-                            Tài khoản{" "}
-                          </span>{" "}
-                        </MenuItem>{" "}
-                      </Link>{" "}
-                      <Link href="/user/favorites">
-                        {" "}
-                        <MenuItem onClick={handleCloseUserMenu}>
-                          {" "}
-                          <span className="flex items-center gap-2 text-sm font-bold text-black">
-                            {" "}
-                            <span>
-                              {" "}
-                              <HeartIcon css={"size-5"} />{" "}
-                            </span>{" "}
-                            Yêu thích{" "}
-                          </span>{" "}
-                        </MenuItem>{" "}
-                      </Link>{" "}
-                      <Link href="/user/doc-tiep">
-                        {" "}
-                        <MenuItem onClick={handleCloseUserMenu}>
-                          {" "}
-                          <span className="flex items-center gap-2 text-sm font-bold text-black">
-                            {" "}
-                            <span>
-                              {" "}
-                              <PlayIcon css={"size-5"} />{" "}
-                            </span>{" "}
-                            Đọc tiếp{" "}
-                          </span>{" "}
-                        </MenuItem>{" "}
-                      </Link>{" "}
-                      <Link href="/user/lich-su-giao-dich">
-                        {" "}
-                        <MenuItem onClick={handleCloseUserMenu}>
-                          {" "}
-                          <span className="flex items-center gap-2 text-sm font-bold text-black">
-                            {" "}
-                            <span>
-                              {" "}
-                              <DocumentCurrencyIcon />{" "}
-                            </span>{" "}
-                            Lịch sử giao dịch{" "}
-                          </span>{" "}
-                        </MenuItem>{" "}
-                      </Link>{" "}
-                      <div className="border border-[#e0e0e0] border-b-0 my-2"></div>{" "}
-                      <MenuItem
-                        onClick={() => {
-                          handleLogout();
-                          handleCloseUserMenu(); // đóng menu
+                  {/* USER MENU */}
+                  <Menu
+                    anchorEl={anchorElUser}
+                    open={Boolean(anchorElUser)}
+                    onClose={handleUserMenuClose}
+                    anchorOrigin={{
+                      vertical: "bottom",
+                      horizontal: "right",
+                    }}
+                    transformOrigin={{
+                      vertical: "top",
+                      horizontal: "right",
+                    }}
+                    PaperProps={{
+                      sx: {
+                        mt: 1.5,
+                        minWidth: 280,
+                        borderRadius: 3,
+                        boxShadow: "0 15px 50px rgba(0,0,0,0.1)",
+                        border: "1px solid #edf1f6",
+                      },
+                    }}
+                  >
+                    {/* USER INFO */}
+                    <Box sx={{ p: 2 }}>
+                      <Box
+                        sx={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 1.5,
                         }}
                       >
-                        <span className="flex items-center gap-2 text-sm font-bold text-black">
-                          <span>
-                            <LogoutIcon />
-                          </span>{" "}
-                          Đăng xuất
-                        </span>
-                      </MenuItem>
-                    </Menu>
-                  </div>
+                        <Avatar
+                          src={user?.avatar || "/default-avatar.png"}
+                          alt={user?.fullName || "Người dùng"}
+                          sx={{ width: 52, height: 52 }}
+                        />
+                        <Box sx={{ minWidth: 0 }}>
+                          <Box
+                            sx={{
+                              fontWeight: 700,
+                              color: "#17365f",
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                              whiteSpace: "nowrap",
+                            }}
+                          >
+                            {user?.fullName || "Người dùng"}
+                          </Box>
+                          <Box
+                            sx={{
+                              mt: 0.5,
+                              fontSize: 12,
+                              color: "#64748b",
+                            }}
+                          >
+                            Tài khoản thư viện điện tử
+                          </Box>
+                        </Box>
+                      </Box>
+                    </Box>
+
+                    <Box
+                      sx={{
+                        borderTop: "1px solid #edf1f6",
+                        mx: 1,
+                      }}
+                    />
+
+                    <MenuItem
+                      component={Link}
+                      href="/user/profile"
+                      onClick={handleUserMenuClose}
+                      sx={{ py: 1.25, gap: 1.5 }}
+                    >
+                      <UserIcon />
+                      Thông tin tài khoản
+                    </MenuItem>
+
+                    <MenuItem
+                      component={Link}
+                      href="/user/thu-vien-ca-nhan"
+                      onClick={handleUserMenuClose}
+                      sx={{ py: 1.25, gap: 1.5 }}
+                    >
+                      <MenuBook />
+                      Thư viện cá nhân
+                    </MenuItem>
+
+                    <Box
+                      sx={{
+                        borderTop: "1px solid #edf1f6",
+                        my: 1,
+                      }}
+                    />
+
+                    <MenuItem
+                      onClick={handleLogout}
+                      sx={{
+                        py: 1.25,
+                        gap: 1.5,
+                        color: "#dc2626",
+                      }}
+                    >
+                      <LogoutIcon />
+                      Đăng xuất
+                    </MenuItem>
+                  </Menu>
                 </>
               ) : (
                 <Button
                   variant="contained"
+                  onClick={() => setOpenLogin(true)}
                   sx={{
                     borderRadius: "999px",
-                    backgroundColor: "#1976d2",
-                    color: "white",
-                    fontWeight: "bold",
-                    px: 3,
-                    py: 1,
+                    fontWeight: 700,
+                    px: 2.5,
+                    minHeight: 40,
+                    backgroundColor: "#1559a6",
+                    boxShadow: "none",
                     textTransform: "none",
-                    "&:hover": { backgroundColor: "#1259b2" },
+                    "&:hover": {
+                      backgroundColor: "#104985",
+                      boxShadow: "none",
+                    },
                   }}
-                  onClick={() => setOpenLogin(true)}
                 >
                   Đăng nhập
                 </Button>
               )}
             </Box>
 
-            {/* Trên mobile: Chỉ hiển thị icon */}
+            {/* MOBILE */}
             <Box
               sx={{
                 display: { xs: "flex", md: "none" },
@@ -418,48 +467,34 @@ function ResponsiveAppBar() {
                 gap: 1,
               }}
             >
-              {/* Icon Gói thành viên */}
-              <Tooltip title="Gói thành viên">
-                <IconButton
-                  component={Link}
-                  href="/goi-thanh-vien"
-                  sx={{ color: "blue" }}
-                >
-                  <CardMembership />
-                </IconButton>
-              </Tooltip>
+              <IconButton
+                onClick={() => setShowMobileSearch(true)}
+                aria-label="Tìm kiếm"
+              >
+                <Search />
+              </IconButton>
 
-              {/* Icon Tìm kiếm - Hiển thị thanh tìm kiếm khi click */}
-              <Tooltip title="Tìm kiếm">
-                <IconButton
-                  sx={{ color: "blue" }}
-                  onClick={handleMobileSearchClick}
-                >
-                  <Search />
-                </IconButton>
-              </Tooltip>
               {showMobileSearch && (
                 <SearchBoxMobile onClose={() => setShowMobileSearch(false)} />
               )}
 
-              {/* Menu mobile */}
               <MobileNavbar
                 user={user}
                 onLogout={handleLogout}
                 onLoginOpen={() => setOpenLogin(true)}
-                onSupportOpen={() => setShowSupport(true)}
+                
               />
             </Box>
           </Box>
         </Toolbar>
       </Container>
 
-      {/* Modal đăng nhập */}
-      <LoginModal
-        open={openLogin}
-        onClose={() => setOpenLogin(false)}
-        onLoginSuccess={handleLoginSuccess}
+      <SearchDialog
+        open={openSearchDialog}
+        onClose={() => setOpenSearchDialog(false)}
       />
+
+      <LoginModal open={openLogin} onClose={() => setOpenLogin(false)} />
     </AppBar>
   );
 }

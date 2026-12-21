@@ -1,6 +1,6 @@
 const routes = {
   home: "/",
-  ebook: "/ebook",
+  ebook: "/sach-dien-tu",
   sachNoi: "/sach-noi",
   theLoai: "/the-loai",
   tacGia: "/tac-gia",

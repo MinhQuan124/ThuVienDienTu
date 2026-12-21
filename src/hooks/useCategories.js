@@ -3,32 +3,47 @@
 import { useEffect, useState } from "react";
 import axiosClient from "@/api/axiosClient";
 
-export default function useCategories() {
+export default function useCategories(enabled = true) {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    setLoading(true);
-    axiosClient
-      .get("/api/categoryapi")
-      .then((res) => {
-        console.log(" API /api/categoryapi trả về:", res);
-        console.log(" Dữ liệu:", res.data);
-        setCategories(res.data || []);
-      })
-      .catch((err) => {
-        console.error(" Lỗi khi gọi API /api/categoryapi:", err);
-        if (err.response) {
-          console.error(" Response:", err.response);
-        } else {
-          console.error(" Không có response từ server.");
-        }
-      })
-      .finally(() => {
-        setLoading(false);
-        console.log(" Kết thúc gọi API /api/categoryapi");
-      });
-  }, []);
+    if (!enabled) return;
 
-  return { categories, loading };
+    const controller = new AbortController();
+
+    const fetchCategories = async () => {
+      try {
+        setLoading(true);
+
+        const res = await axiosClient.get("/api/categoryapi", {
+          signal: controller.signal,
+        });
+
+        const data = res.data;
+
+        setCategories(Array.isArray(data) ? data : []);
+      } catch (err) {
+        if (err.name !== "CanceledError" && err.name !== "AbortError") {
+          console.error("Lỗi khi gọi API /api/categoryapi:", err);
+          setCategories([]);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchCategories();
+
+    return () => {
+      controller.abort();
+    };
+  }, [enabled]);
+
+  return {
+    categories,
+    loading,
+  };
 }

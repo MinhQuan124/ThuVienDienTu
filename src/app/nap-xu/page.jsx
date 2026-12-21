@@ -1,323 +1,702 @@
 "use client";
-import { BankIcon, CheckIcon, CoinIcon } from "@/icons";
+
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+
+import AccountBalanceWalletOutlinedIcon from "@mui/icons-material/AccountBalanceWalletOutlined";
+import AccountBalanceOutlinedIcon from "@mui/icons-material/AccountBalanceOutlined";
+import CheckCircleOutlinedIcon from "@mui/icons-material/CheckCircleOutlined";
+import AccessTimeOutlinedIcon from "@mui/icons-material/AccessTimeOutlined";
+import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
+
+import { useAuth } from "@/hooks/useAuth";
+import { usePayment } from "@/hooks/payment/usePayment";
 
 export default function NapXuPage() {
-  const user = {
-    name: "Minh",
-    avatar: "/default-avatar.png",
-    balance: 85000,
+  const { user } = useAuth();
+  const [remainingSeconds, setRemainingSeconds] = useState(0);
+
+  const {
+    packages,
+    selectedPackage,
+    setSelectedPackage,
+    createOrder,
+    creatingOrder,
+    paymentEnabled,
+    currentOrder,
+    cancelOrder,
+  } = usePayment();
+
+  /*
+  =====================================
+  FORMAT
+  =====================================
+  */
+
+  const formatCurrency = (value) => {
+    return Number(value || 0).toLocaleString("vi-VN");
   };
 
-  const packages = [
-    {
-      id: 1,
-      label: "10.000 VND",
-      xu: "10.000",
-      gradient: "bg-gradient-to-r from-pink-500 to-red-500",
-    },
-    {
-      id: 2,
-      label: "20.000 VND",
-      xu: "25.000",
-      gradient: "bg-gradient-to-r from-purple-500 to-indigo-500",
-    },
-    {
-      id: 3,
-      label: "50.000 VND",
-      xu: "60.000",
-      gradient: "bg-gradient-to-r from-yellow-500 to-orange-500",
-    },
-    {
-      id: 4,
-      label: "100.000 VND",
-      xu: "120.000",
-      gradient: "bg-gradient-to-r from-green-500 to-teal-500",
-    },
-  ];
+  /*
+  =====================================
+  BONUS TEXT
+  =====================================
+  */
 
-  const paymentMethods = [
-    {
-      id: "bank",
-      label: "Chuyển khoản ngân hàng",
-      icon: <BankIcon />,
-      bg: "bg-gray-100",
-      selectedBg: "bg-gray-300",
-    },
+  const getBonusText = (pkg) => {
+    if (!pkg?.bonusCoin) {
+      return null;
+    }
 
-    {
-      id: "card",
-      label: "Thẻ điện thoại",
-      icon: "🎫",
-      bg: "bg-gray-100",
-      selectedBg: "bg-gray-300",
-    },
-  ];
+    return `Tặng thêm ${formatCurrency(pkg.bonusCoin)} xu`;
+  };
 
-  const [selected, setSelected] = useState(null);
-  const [selectedMethod, setSelectedMethod] = useState(null);
-  const [transferCode, setTransferCode] = useState(() =>
-    Math.random().toString(36).slice(2, 8)
-  );
+  /*
+  =====================================
+  TOTAL COIN
+  =====================================
+  */
 
-  const [timeLeft, setTimeLeft] = useState(600); // 600 giây = 10 phút
+  const getTotalCoin = (pkg) => {
+    return Number(pkg?.coinAmount || 0) + Number(pkg?.bonusCoin || 0);
+  };
+
+  /*
+=====================================
+COUNTDOWN FORMAT
+=====================================
+*/
+
+  const formatCountdown = (seconds) => {
+    const mins = Math.floor(seconds / 60);
+
+    const secs = seconds % 60;
+
+    return `${mins}:${secs.toString().padStart(2, "0")}`;
+  };
+
+  /*
+  =====================================
+  CREATE ORDER
+  =====================================
+  */
+
+  const handleCreateOrder = async () => {
+    if (!selectedPackage) {
+      return;
+    }
+
+    await createOrder(selectedPackage.id);
+  };
+
+  /*
+  =====================================
+  EMPTY STATE
+  =====================================
+  */
+
+  const emptyState = useMemo(() => {
+    return !packages || packages.length === 0;
+  }, [packages]);
+
+  /*
+=====================================
+COUNTDOWN
+=====================================
+*/
 
   useEffect(() => {
-    if (selectedMethod === "bank" && timeLeft > 0) {
-      const timer = setInterval(() => setTimeLeft((t) => t - 1), 1000);
-      return () => clearInterval(timer);
+    if (!currentOrder?.expiredAt || currentOrder?.status !== "Pending") {
+      setRemainingSeconds(0);
+      return;
     }
-  }, [selectedMethod, timeLeft]);
 
-  const formatTime = (seconds) => {
-    const m = String(Math.floor(seconds / 60)).padStart(2, "0");
-    const s = String(seconds % 60).padStart(2, "0");
-    return `${m}:${s}`;
-  };
+    const updateCountdown = () => {
+      const expire = new Date(currentOrder.expiredAt);
+      const now = new Date();
 
-  const handleSelect = (pkg) => {
-    setSelected(pkg);
-    setSelectedMethod(null); // reset phương thức khi chọn gói mới
-  };
+      const diff = Math.floor((expire.getTime() - now.getTime()) / 1000);
 
-  const handleConfirm = () => {
-    alert(
-      `Bạn đã chọn gói ${selected.label} để nạp ${selected.xu} xu bằng ${selectedMethod}.`
-    );
-    setSelected(null);
-    setSelectedMethod(null);
-  };
+      setRemainingSeconds(Math.max(diff, 0));
+    };
+
+    updateCountdown();
+
+    const timer = setInterval(updateCountdown, 1000);
+
+    return () => clearInterval(timer);
+  }, [currentOrder]);
+
+  /*
+  =====================================
+  RENDER
+  =====================================
+  */
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-10 space-y-8 mt-24">
-      {/* Tài khoản */}
-      <div className="flex items-center gap-4">
-        <img
-          src={user.avatar}
-          alt="Avatar"
-          className="w-16 h-16 rounded-full border"
-        />
-        <div>
-          <h2 className="text-xl font-bold">{user.name}</h2>
-          <p className="text-gray-600">
-            Số dư:{" "}
-            <span className="font-semibold text-blue-600">
-              {user.balance.toLocaleString()} xu
-            </span>
-          </p>
-          <Link href="/user/lich-su-giao-dich">Lịch sử giao dịch</Link>
-        </div>
-      </div>
+    <div className="max-w-6xl mx-auto px-4 lg:px-6 py-10 mt-20">
+      {/* HEADER */}
 
-      {/* Gói nạp */}
-      <div>
-        <h1 className="text-2xl font-bold mb-4 flex items-center gap-2">
-          <CoinIcon css={"size-6 text-yellow-500"} /> Nạp Xu
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold text-slate-800 flex items-center gap-3">
+          <AccountBalanceWalletOutlinedIcon className="!w-8 !h-8 text-amber-500" />
+          Nạp xu thư viện
         </h1>
-        <p className="text-gray-600 mb-4">Chọn một gói nạp để tiếp tục</p>
-        <div className="grid grid-cols-2 gap-4">
-          {packages.map((pkg) => (
-            <div
-              key={pkg.id}
-              onClick={() => handleSelect(pkg)}
-              className={`relative p-4 rounded-xl text-white cursor-pointer transition duration-300 ${
-                selected?.id === pkg.id
-                  ? "ring-2 ring-offset-2 ring-blue-500"
-                  : "hover:scale-[1.02]"
-              } ${pkg.gradient}`}
-            >
-              <h2 className="text-lg font-bold">{pkg.label}</h2>
-              <p className="text-sm mt-1">{pkg.xu} xu</p>
-              {selected?.id === pkg.id && (
-                <div className="absolute top-2 right-2 p-1">
-                  <CheckIcon />
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
+
+        <p className="text-slate-500 mt-2 leading-relaxed">
+          Nạp xu để đọc sách điện tử, thuê sách và sử dụng các tính năng nâng
+          cao
+        </p>
       </div>
 
-      {/* Phương thức thanh toán */}
-      {selected && (
-        <div className="border-t pt-6 space-y-6">
-          <div className="text-gray-700 flex gap-2 items-center">
-            <CheckIcon />
-            <span>
-              Bạn đã chọn{" "}
-              <span className="font-semibold text-blue-600">
-                {selected.label}
-              </span>{" "}
-              để nhận{" "}
-              <span className="font-semibold text-green-600">
-                {selected.xu} xu
-              </span>
-              .
-            </span>
+      {/* PAYMENT DISABLED */}
+
+      {!paymentEnabled && (
+        <div className="mb-6 rounded-3xl border border-red-200 bg-red-50 p-5">
+          <div className="flex items-start gap-3">
+            <AccessTimeOutlinedIcon className="!w-6 !h-6 text-red-500 mt-0.5" />
+
+            <div>
+              <h3 className="font-semibold text-red-700">
+                Hệ thống nạp xu tạm dừng
+              </h3>
+
+              <p className="text-sm text-red-600 mt-1 leading-relaxed">
+                Chức năng nạp xu hiện đang bảo trì hoặc tạm khóa. Vui lòng quay
+                lại sau.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* USER INFO */}
+
+      <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 mb-8">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-5">
+          <div className="flex items-center gap-4">
+            <img
+              src={user?.avatar || "/default-avatar.png"}
+              onError={(e) => {
+                e.currentTarget.src = "/default-avatar.png";
+              }}
+              alt="Ảnh đại diện"
+              className="w-16 h-16 rounded-full object-cover border border-slate-200"
+            />
+
+            <div>
+              <h2 className="text-xl font-bold text-slate-800">
+                {user?.fullName || user?.name || "Người dùng"}
+              </h2>
+
+              <p className="text-sm text-slate-500 mt-1">Số dư hiện tại</p>
+
+              <p className="text-2xl font-bold text-blue-600 mt-1">
+                {formatCurrency(
+                  user?.coins ?? user?.coinBalance ?? user?.balance ?? 0,
+                )}{" "}
+                xu
+              </p>
+            </div>
           </div>
 
-          <h3 className="text-lg font-semibold text-gray-800">
-            Chọn phương thức thanh toán
-          </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-            {paymentMethods.map((method) => {
-              const isSelected = selectedMethod === method.id;
-              return (
-                <div
-                  key={method.id}
-                  className={`rounded-xl p-4 shadow-sm transition cursor-pointer ${
-                    isSelected ? method.selectedBg : method.bg
-                  }`}
-                  onClick={() => setSelectedMethod(method.id)}
-                >
-                  <div className="flex flex-col justify-between h-[140px]">
-                    <div className="flex items-center gap-3 mb-3">
-                      <span className="text-2xl">{method.icon}</span>
-                      <h4 className="font-semibold text-gray-800">
-                        {method.label}
-                      </h4>
-                    </div>
+          <div>
+            <Link
+              href="/lich-su-nap-xu"
+              className="
+                inline-flex
+                items-center
+                gap-2
+                rounded-2xl
+                border
+                border-slate-300
+                px-4
+                py-2.5
+                text-sm
+                font-medium
+                text-slate-700
+                transition
+                hover:bg-slate-100
+              "
+            >
+              <ReceiptLongOutlinedIcon className="!w-5 !h-5" />
+              Lịch sử nạp xu
+            </Link>
+          </div>
+        </div>
+      </div>
 
-                    <div className="flex justify-between items-end mt-auto">
-                      <p className="text-sm text-gray-600">
-                        {method.description || " "}
-                      </p>
-                      <button
-                        className={`px-4 py-2 rounded font-medium transition ${
-                          isSelected
-                            ? "bg-blue-400 text-white"
-                            : "bg-white text-gray-700 border hover:bg-gray-100"
-                        }`}
-                      >
-                        {isSelected ? "Đã chọn" : "Chọn"}
-                      </button>
+      {/* PAYMENT PACKAGE */}
+
+      <div className="mb-8">
+        <div className="flex items-center gap-3 mb-5">
+          <AccountBalanceOutlinedIcon className="!w-7 !h-7 text-emerald-600" />
+
+          <div>
+            <h2 className="text-2xl font-bold text-slate-800">Chọn gói nạp</h2>
+
+            <p className="text-sm text-slate-500 mt-1">
+              Hệ thống sẽ tự động cộng xu sau khi thanh toán
+            </p>
+          </div>
+        </div>
+
+        {/* EMPTY */}
+
+        {emptyState && (
+          <div className="bg-white border border-slate-200 rounded-3xl p-10 text-center text-slate-500">
+            Hiện chưa có gói nạp xu
+          </div>
+        )}
+
+        {/* GRID */}
+
+        {!emptyState && (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
+            {packages.map((pkg) => {
+              const selected = selectedPackage?.id === pkg.id;
+
+              return (
+                <button
+                  key={pkg.id}
+                  type="button"
+                  onClick={() => setSelectedPackage(pkg)}
+                  disabled={!paymentEnabled}
+                  className={`
+                    relative
+                    rounded-3xl
+                    border
+                    p-5
+                    text-left
+                    bg-white
+                    transition-all
+                    duration-200
+
+                    ${
+                      selected
+                        ? `
+                          border-blue-500
+                          ring-2
+                          ring-blue-100
+                          shadow-lg
+                        `
+                        : `
+                          border-slate-200
+                          hover:border-blue-300
+                          hover:shadow-md
+                        `
+                    }
+
+                    ${
+                      !paymentEnabled
+                        ? `
+                          opacity-60
+                          cursor-not-allowed
+                        `
+                        : ""
+                    }
+                  `}
+                >
+                  {/* RECOMMENDED */}
+
+                  {pkg?.isRecommended && (
+                    <div
+                      className="
+                      absolute
+                      top-4
+                      right-4
+                      rounded-full
+                      bg-amber-100
+                      px-3
+                      py-1
+                      text-xs
+                      font-semibold
+                      text-amber-700
+                    "
+                    >
+                      Đề xuất
                     </div>
+                  )}
+
+                  {/* TITLE */}
+
+                  <h3 className="text-lg font-bold text-slate-800">
+                    {pkg.name}
+                  </h3>
+
+                  {/* AMOUNT */}
+
+                  <div className="mt-5">
+                    <p className="text-sm text-slate-500">Số tiền nạp</p>
+
+                    <p className="text-3xl font-bold text-blue-600 mt-1">
+                      {formatCurrency(pkg.amount)}
+                    </p>
+
+                    <p className="text-sm text-slate-500 mt-1">VNĐ</p>
                   </div>
-                </div>
+
+                  {/* COIN */}
+
+                  <div className="mt-5">
+                    <p className="text-sm text-slate-500">Xu nhận được</p>
+
+                    <p className="text-2xl font-bold text-emerald-600 mt-1">
+                      {formatCurrency(getTotalCoin(pkg))} xu
+                    </p>
+
+                    {getBonusText(pkg) && (
+                      <p className="text-sm text-amber-600 mt-2 font-medium">
+                        {getBonusText(pkg)}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* DESCRIPTION */}
+
+                  {pkg?.description && (
+                    <p className="mt-4 text-sm text-slate-500 leading-relaxed">
+                      {pkg.description}
+                    </p>
+                  )}
+
+                  {/* SELECTED */}
+
+                  {selected && (
+                    <div className="absolute bottom-4 right-4">
+                      <CheckCircleOutlinedIcon className="!w-8 !h-8 text-blue-600" />
+                    </div>
+                  )}
+                </button>
               );
             })}
           </div>
+        )}
+      </div>
 
-          {/* Thông tin chuyển khoản ngân hàng */}
-          {selectedMethod === "bank" && (
-            <div className="bg-white border border-blue-200 rounded-xl p-6 shadow-sm">
-              <h4 className="text-lg font-semibold text-blue-700 mb-4">
-                Chuyển khoản ngân hàng
-              </h4>
+      {currentOrder && (
+        <div className="mb-8">
+          <div className="bg-white border border-slate-200 rounded-3xl shadow-sm p-6">
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-2xl font-bold text-slate-800">
+                Thông tin thanh toán
+              </h2>
 
-              <div className="flex flex-col md:flex-row gap-6">
-                {/* Bên trái: Thông tin chuyển khoản */}
-                <div className="flex-1 space-y-2 text-sm text-gray-800">
-                  <p className="text-sm text-gray-600 mb-2">
-                    Nhập chính xác nội dung để hệ thống tự động xác nhận
-                  </p>
-                  <ul className="space-y-1">
-                    <li>
-                      <strong>Ngân hàng:</strong> MB QUÂN ĐỘI
-                    </li>
-                    <li>
-                      <strong>Số tài khoản:</strong>{" "}
-                      <span className="font-mono">12464627664</span>
-                    </li>
-                    <li>
-                      <strong>Chủ tài khoản:</strong> DINH MINH QUAN
-                    </li>
-                    <li>
-                      <strong>Số tiền:</strong>{" "}
-                      <span className="text-red-600 font-semibold">
-                        {selected?.label}
-                      </span>
-                    </li>
-                    <li>
-                      <strong>Nội dung chuyển khoản:</strong>{" "}
-                      <span className="text-blue-600 font-semibold tracking-widest">
-                        {transferCode}
-                      </span>
-                    </li>
-                  </ul>
-                  <p className="text-xs text-gray-500 italic mt-2">
-                    Thời gian còn lại:{" "}
-                    <span className="text-red-500 font-semibold">
-                      {formatTime(timeLeft)}
-                    </span>
-                  </p>
+              <button
+                type="button"
+                onClick={() => cancelOrder(currentOrder.orderCode)}
+                disabled={currentOrder?.status !== "Pending"}
+                className="
+              px-4
+              py-2
+              rounded-xl
+              border
+              border-red-200
+              text-red-600
+              hover:bg-red-50
+            "
+              >
+                Hủy giao dịch
+              </button>
+            </div>
+
+            <div className="grid lg:grid-cols-2 gap-8">
+              <div>
+                <div className="space-y-4">
+                  <div>
+                    <p className="text-sm text-slate-500">Mã đơn hàng</p>
+
+                    <p className="font-semibold">{currentOrder.orderCode}</p>
+
+                    <div className="mt-2">
+                      {currentOrder.status === "Pending" &&
+                      remainingSeconds > 0 ? (
+                        <span
+                          className={`
+        inline-flex
+        items-center
+        rounded-full
+        px-3
+        py-1
+        text-sm
+        font-semibold
+        ${
+          remainingSeconds <= 120
+            ? "bg-red-100 text-red-700"
+            : "bg-amber-100 text-amber-700"
+        }
+      `}
+                        >
+                          ⏰ Hết hạn sau: {formatCountdown(remainingSeconds)}
+                        </span>
+                      ) : currentOrder.status === "Expired" ||
+                        (currentOrder.status === "Pending" &&
+                          remainingSeconds <= 0) ? (
+                        <span
+                          className="
+        inline-flex
+        items-center
+        rounded-full
+        px-3
+        py-1
+        text-sm
+        font-semibold
+        bg-red-100
+        text-red-700
+      "
+                        >
+                          Đơn đã hết hạn
+                        </span>
+                      ) : currentOrder.status === "Cancelled" ? (
+                        <span
+                          className="
+        inline-flex
+        items-center
+        rounded-full
+        px-3
+        py-1
+        text-sm
+        font-semibold
+        bg-slate-100
+        text-slate-700
+      "
+                        >
+                          Giao dịch đã hủy
+                        </span>
+                      ) : currentOrder.status === "Paid" ? (
+                        <span
+                          className="
+        inline-flex
+        items-center
+        rounded-full
+        px-3
+        py-1
+        text-sm
+        font-semibold
+        bg-blue-100
+        text-blue-700
+      "
+                        >
+                          Đã thanh toán
+                        </span>
+                      ) : currentOrder.status === "Credited" ? (
+                        <span
+                          className="
+        inline-flex
+        items-center
+        rounded-full
+        px-3
+        py-1
+        text-sm
+        font-semibold
+        bg-green-100
+        text-green-700
+      "
+                        >
+                          Đã cộng xu
+                        </span>
+                      ) : (
+                        <span
+                          className="
+        inline-flex
+        items-center
+        rounded-full
+        px-3
+        py-1
+        text-sm
+        font-semibold
+        bg-slate-100
+        text-slate-700
+      "
+                        >
+                          {currentOrder.status}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div>
+                    <p className="text-sm text-slate-500">Ngân hàng</p>
+
+                    <p className="font-semibold">{currentOrder.bankName}</p>
+                  </div>
+
+                  <div>
+                    <p className="text-sm text-slate-500">Số tài khoản</p>
+
+                    <p className="font-semibold">
+                      {currentOrder.accountNumber}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-sm text-slate-500">Chủ tài khoản</p>
+
+                    <p className="font-semibold">{currentOrder.accountName}</p>
+                  </div>
+
+                  <div>
+                    <p className="text-sm text-slate-500">Số tiền cần chuyển</p>
+
+                    <p className="text-2xl font-bold text-red-600">
+                      {formatCurrency(currentOrder.amount)} VNĐ
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-sm text-slate-500">
+                      Nội dung chuyển khoản
+                    </p>
+
+                    <div
+                      className="
+                    mt-2
+                    rounded-xl
+                    bg-blue-50
+                    border
+                    border-blue-200
+                    px-4
+                    py-3
+                    font-bold
+                    text-blue-700
+                  "
+                    >
+                      {currentOrder.status === "Pending"
+                        ? currentOrder.qrContent
+                        : "Đơn không còn hiệu lực"}
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={currentOrder.status !== "Pending"}
+                      onClick={() =>
+                        navigator.clipboard.writeText(
+                          currentOrder.qrContent || "",
+                        )
+                      }
+                      className="
+    mt-2
+    text-sm
+    text-blue-600
+    hover:text-blue-700
+    disabled:text-slate-400
+    disabled:cursor-not-allowed
+  "
+                    >
+                      Sao chép nội dung chuyển khoản
+                    </button>
+                  </div>
                 </div>
+              </div>
 
-                {/* Bên phải: QR code */}
-                <div className="flex flex-col items-center justify-center gap-2">
+              <div className="flex items-center justify-center">
+                {currentOrder?.status === "Pending" &&
+                remainingSeconds > 0 &&
+                currentOrder?.bankBin &&
+                currentOrder?.accountNumber &&
+                currentOrder?.accountName ? (
                   <img
-                    src="/qr.png"
-                    alt="QR chuyển khoản"
-                    className="w-40 h-40 object-contain border rounded"
+                    alt="QR Payment"
+                    className="
+          w-72
+          h-72
+          object-contain
+          border
+          rounded-2xl
+        "
+                    src={`https://img.vietqr.io/image/${currentOrder.bankBin}-${currentOrder.accountNumber}-compact2.png?amount=${currentOrder.amount}&addInfo=${encodeURIComponent(currentOrder.qrContent || "")}&accountName=${encodeURIComponent(currentOrder.accountName || "")}`}
                   />
-                  <span className="text-xs text-gray-600">
-                    Quét mã QR để chuyển nhanh
-                  </span>
-                </div>
+                ) : (
+                  <div
+                    className="
+          w-72
+          h-72
+          border
+          rounded-2xl
+          flex
+          items-center
+          justify-center
+          text-slate-500
+        "
+                  >
+                    Không có dữ liệu QR
+                  </div>
+                )}
               </div>
             </div>
-          )}
-
-          {selectedMethod === "card" && (
-            <div className="bg-white border border-gray-300 rounded-xl p-6 shadow-sm space-y-4">
-              <h4 className="text-lg font-semibold text-gray-800">
-                Nạp bằng thẻ điện thoại
-              </h4>
-
-              <div className="space-y-2">
-                <label className="block text-sm font-medium text-gray-700">
-                  Chọn nhà mạng
-                </label>
-                <select className="w-full border rounded px-3 py-2">
-                  <option value="">-- Chọn nhà mạng --</option>
-                  <option value="viettel">Viettel</option>
-                  <option value="mobifone">Mobifone</option>
-                  <option value="vinaphone">Vinaphone</option>
-                </select>
-              </div>
-
-              <div className="space-y-2">
-                <label className="block text-sm font-medium text-gray-700">
-                  Mã số thẻ
-                </label>
-                <input
-                  type="text"
-                  className="w-full border rounded px-3 py-2"
-                  placeholder="Nhập mã số thẻ"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <label className="block text-sm font-medium text-gray-700">
-                  Số seri
-                </label>
-                <input
-                  type="text"
-                  className="w-full border rounded px-3 py-2"
-                  placeholder="Nhập số seri"
-                />
-              </div>
-
-              <p className="text-xs text-gray-500 italic">
-                Thẻ sẽ được xử lý trong vòng vài phút sau khi xác nhận.
-              </p>
-            </div>
-          )}
-
-          <button
-            onClick={handleConfirm}
-            disabled={!selectedMethod}
-            className={`w-full px-4 py-2 rounded text-white transition ${
-              selectedMethod
-                ? "bg-blue-600 hover:bg-blue-700"
-                : "bg-gray-400 cursor-not-allowed"
-            }`}
-          >
-            Thanh toán
-          </button>
+          </div>
         </div>
       )}
+
+      {/* ACTION */}
+
+      <div className="sticky bottom-5 z-20">
+        <div className="bg-white border border-slate-200 shadow-xl rounded-3xl p-5">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+            <div>
+              {!selectedPackage && (
+                <p className="text-slate-500">
+                  Vui lòng chọn một gói nạp xu để tiếp tục
+                </p>
+              )}
+
+              {selectedPackage && (
+                <div>
+                  <p className="text-sm text-slate-500">Gói đã chọn</p>
+
+                  <h3 className="text-xl font-bold text-slate-800 mt-1">
+                    {selectedPackage.name}
+                  </h3>
+
+                  <p className="text-blue-600 font-semibold mt-2">
+                    {formatCurrency(selectedPackage.amount)} VNĐ
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleCreateOrder}
+              disabled={
+                !selectedPackage ||
+                !paymentEnabled ||
+                creatingOrder ||
+                (currentOrder?.status === "Pending" && remainingSeconds > 0)
+              }
+              className={`
+                min-w-[220px]
+                rounded-2xl
+                px-6
+                py-4
+                text-base
+                font-semibold
+                transition-all
+
+                ${
+                  selectedPackage && paymentEnabled
+                    ? `
+                      bg-blue-600
+                      hover:bg-blue-700
+                      text-white
+                    `
+                    : `
+                      bg-slate-300
+                      text-slate-500
+                      cursor-not-allowed
+                    `
+                }
+              `}
+            >
+              {creatingOrder
+                ? "Đang tạo giao dịch..."
+                : currentOrder?.status === "Pending" && remainingSeconds > 0
+                  ? "Đang có giao dịch chờ thanh toán"
+                  : "Tiếp tục thanh toán"}
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

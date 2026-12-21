@@ -1,28 +1,694 @@
-.book-content table {
-  page-break-inside: avoid;
-  break-inside: avoid;
-  border-collapse: collapse;
+/* ===============================
+   ROOT CONTENT
+=============================== */
+
+.bookContent {
   width: 100%;
-  border: 1px solid #d4c8a8;
-}
+  min-width: 0;
 
-.book-content th,
-.book-content td {
-  border: 1px solid #d4c8a8;
-  padding: 6px 8px;
-  text-align: left;
-  word-break: break-word;
-}
+  color: #222;
+  font-size: 16.5px;
+  line-height: 1.75;
 
-.book-content img {
-  page-break-inside: avoid;
-  max-width: 100%;
-  display: block;
+  overflow-x: hidden;
+  overflow-y: visible;
+
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+
+  transform: translateZ(0);
+  overflow-wrap: break-word;
+
+  contain: layout style;
+
+  /* UX: giữ nội dung cân giữa, đọc đỡ mỏi */
+  max-width: 720px;
   margin: 0 auto;
 }
 
-.book-content pre {
+/* reset màu nhưng KHÔNG phá SVG */
+.bookContent p,
+.bookContent span,
+.bookContent li,
+.bookContent td,
+.bookContent th,
+.bookContent div {
+  color: #222;
+}
+
+/* ===============================
+   HEADINGS
+=============================== */
+
+.bookContent h1,
+.bookContent h2,
+.bookContent h3,
+.bookContent h4 {
+  margin-top: 1.4em;
+  margin-bottom: 0.6em;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.bookContent h1 {
+  font-size: 28px;
+}
+.bookContent h2 {
+  font-size: 24px;
+}
+.bookContent h3 {
+  font-size: 20px;
+}
+.bookContent h4 {
+  font-size: 18px;
+}
+
+/* ===============================
+   TEXT
+=============================== */
+
+.bookContent p {
+  margin-bottom: 14px;
+}
+
+.bookContent ul,
+.bookContent ol {
+  padding-left: 26px;
+  margin-bottom: 14px;
+}
+
+.bookContent strong {
+  font-weight: 600;
+}
+.bookContent em {
+  font-style: italic;
+}
+
+/* ===============================
+   TABLE
+=============================== */
+
+.bookContent table {
+  border-collapse: collapse;
+  border: 1px solid #d4c8a8;
+
+  display: block;
+  overflow-x: auto;
+
+  max-width: 100%;
+  width: max-content;
+  min-width: 100%;
+
+  margin: 18px 0;
+  background: #fbf7ea;
+  border-radius: 8px;
+}
+
+.bookContent th,
+.bookContent td {
+  border: 1px solid #d4c8a8;
+  padding: 10px 14px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.bookContent th {
+  background: #efe6c8;
+  font-weight: 600;
+}
+
+.bookContent table::-webkit-scrollbar {
+  height: 6px;
+}
+
+.bookContent table::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 10px;
+}
+
+/* ===============================
+   IMAGE
+=============================== */
+
+.bookContent img {
+  max-width: 100%;
+  height: auto;
+
+  display: block;
+  margin: 22px auto;
+
+  border-radius: 10px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+
   page-break-inside: avoid;
+  transform: translateZ(0);
+}
+
+/* ===============================
+   CODE
+=============================== */
+
+.bookContent pre {
   white-space: pre-wrap;
   word-wrap: break-word;
+
+  background: #f6f1df;
+  padding: 14px;
+  border-radius: 10px;
+
+  overflow-x: auto;
+}
+
+.bookContent code {
+  background: #f1ead2;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 0.95em;
+}
+
+/* ===============================
+   BLOCKQUOTE
+=============================== */
+
+.bookContent blockquote {
+  border-left: 4px solid #d6c79c;
+  padding-left: 14px;
+  margin: 18px 0;
+  color: #555;
+  font-style: italic;
+}
+
+/* ===============================
+   PAGE BADGE
+=============================== */
+
+.pageBadge {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+
+  background: rgba(35, 35, 35, 0.92);
+  color: #fff;
+
+  padding: 6px 14px;
+  border-radius: 999px;
+
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+
+  pointer-events: none;
+  user-select: none;
+  z-index: 50;
+}
+
+/* ===============================
+   SCROLLBAR NHẸ (DESKTOP)
+=============================== */
+
+.bookScroll::-webkit-scrollbar {
+  width: 8px;
+}
+
+.bookScroll::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 10px;
+}
+
+.bookScroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ===============================
+   FADE TOP / BOTTOM (MƯỢT)
+=============================== */
+
+.pageFadeTop,
+.pageFadeBottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+
+  pointer-events: none;
+  z-index: 20;
+
+  transition: opacity 0.25s ease;
+}
+
+.pageFadeTop {
+  top: 0;
+  height: 64px;
+  background: linear-gradient(
+    to top,
+    rgba(246, 241, 229, 0),
+    rgba(246, 241, 229, 1)
+  );
+}
+
+.pageFadeBottom {
+  bottom: 0;
+  height: 72px;
+  background: linear-gradient(
+    to bottom,
+    rgba(246, 241, 229, 0),
+    rgba(246, 241, 229, 1)
+  );
+}
+
+/* ===============================
+   SCROLL HINT ICON (MƯỢT + TAN DẦN)
+=============================== */
+
+.scrollHint {
+  position: absolute;
+  bottom: 45px;
+  left: 50%;
+  transform: translateX(-50%) translateY(0);
+
+  font-size: 25px;
+  color: rgba(0, 0, 0, 1);
+
+  pointer-events: none;
+  user-select: none;
+  z-index: 30;
+
+  animation: scrollHintFloat 1.8s ease-in-out infinite;
+
+  transition:
+    opacity 0.25s ease,
+    transform 0.25s ease;
+}
+
+/* dùng khi sắp chạm đáy (nếu bạn gắn class) */
+.scrollHint.hide {
+  opacity: 0;
+  transform: translateX(-50%) translateY(10px);
+}
+
+@keyframes scrollHintFloat {
+  0% {
+    opacity: 0.2;
+    transform: translateX(-50%) translateY(0);
+  }
+  50% {
+    opacity: 0.55;
+    transform: translateX(-50%) translateY(6px);
+  }
+  100% {
+    opacity: 0.2;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+.book-highlight {
+  transition:
+    background-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.15s ease;
+}
+
+/* hover để user biết: À BẤM ĐƯỢC */
+.book-highlight:hover {
+  background-color: #fde68a; /* sáng hơn */
+  box-shadow: 0 0 0 3px rgba(253, 224, 71, 0.45);
+}
+
+/* click / active */
+.book-highlight.active {
+  animation: highlightPulse 0.8s ease-out;
+  box-shadow: 0 0 0 4px rgba(253, 224, 71, 0.6);
+}
+
+@keyframes highlightPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(253, 224, 71, 0.7);
+  }
+  100% {
+    box-shadow: 0 0 0 6px rgba(253, 224, 71, 0);
+  }
+}
+
+.highlightCursor * {
+  cursor:
+    url("/cursors/highlight.jpg") 6 28,
+    text !important;
+}
+.book-highlight::selection {
+  background: transparent;
+}
+/* ===============================
+   ROOT CONTENT
+=============================== */
+
+.bookContent {
+  width: 100%;
+  min-width: 0;
+
+  color: #222;
+  font-size: 16.5px;
+  line-height: 1.75;
+
+  overflow-x: hidden;
+  overflow-y: visible;
+
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+
+  transform: translateZ(0);
+  overflow-wrap: break-word;
+
+  contain: layout style;
+
+  /* UX: giữ nội dung cân giữa, đọc đỡ mỏi */
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+/* reset màu nhưng KHÔNG phá SVG */
+.bookContent p,
+.bookContent span,
+.bookContent li,
+.bookContent td,
+.bookContent th,
+.bookContent div {
+  color: #222;
+}
+
+/* ===============================
+   HEADINGS
+=============================== */
+
+.bookContent h1,
+.bookContent h2,
+.bookContent h3,
+.bookContent h4 {
+  margin-top: 1.4em;
+  margin-bottom: 0.6em;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.bookContent h1 {
+  font-size: 28px;
+}
+.bookContent h2 {
+  font-size: 24px;
+}
+.bookContent h3 {
+  font-size: 20px;
+}
+.bookContent h4 {
+  font-size: 18px;
+}
+
+/* ===============================
+   TEXT
+=============================== */
+
+.bookContent p {
+  margin-bottom: 14px;
+}
+
+.bookContent ul,
+.bookContent ol {
+  padding-left: 26px;
+  margin-bottom: 14px;
+}
+
+.bookContent strong {
+  font-weight: 600;
+}
+.bookContent em {
+  font-style: italic;
+}
+
+/* ===============================
+   TABLE
+=============================== */
+
+.bookContent table {
+  border-collapse: collapse;
+  border: 1px solid #d4c8a8;
+
+  display: block;
+  overflow-x: auto;
+
+  max-width: 100%;
+  width: max-content;
+  min-width: 100%;
+
+  margin: 18px 0;
+  background: #fbf7ea;
+  border-radius: 8px;
+}
+
+.bookContent th,
+.bookContent td {
+  border: 1px solid #d4c8a8;
+  padding: 10px 14px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.bookContent th {
+  background: #efe6c8;
+  font-weight: 600;
+}
+
+.bookContent table::-webkit-scrollbar {
+  height: 6px;
+}
+
+.bookContent table::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 10px;
+}
+
+/* ===============================
+   IMAGE
+=============================== */
+
+.bookContent img {
+  max-width: 100%;
+  height: auto;
+
+  display: block;
+  margin: 22px auto;
+
+  border-radius: 10px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+
+  page-break-inside: avoid;
+  transform: translateZ(0);
+}
+
+/* ===============================
+   CODE
+=============================== */
+
+.bookContent pre {
+  white-space: pre-wrap;
+  word-wrap: break-word;
+
+  background: #f6f1df;
+  padding: 14px;
+  border-radius: 10px;
+
+  overflow-x: auto;
+}
+
+.bookContent code {
+  background: #f1ead2;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 0.95em;
+}
+
+/* ===============================
+   BLOCKQUOTE
+=============================== */
+
+.bookContent blockquote {
+  border-left: 4px solid #d6c79c;
+  padding-left: 14px;
+  margin: 18px 0;
+  color: #555;
+  font-style: italic;
+}
+
+/* ===============================
+   PAGE BADGE
+=============================== */
+
+.pageBadge {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+
+  background: rgba(35, 35, 35, 0.92);
+  color: #fff;
+
+  padding: 6px 14px;
+  border-radius: 999px;
+
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+
+  pointer-events: none;
+  user-select: none;
+  z-index: 50;
+}
+
+/* ===============================
+   SCROLLBAR NHẸ (DESKTOP)
+=============================== */
+
+.bookScroll::-webkit-scrollbar {
+  width: 8px;
+}
+
+.bookScroll::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 10px;
+}
+
+.bookScroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ===============================
+   FADE TOP / BOTTOM (MƯỢT)
+=============================== */
+
+.pageFadeTop,
+.pageFadeBottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+
+  pointer-events: none;
+  z-index: 20;
+
+  transition: opacity 0.25s ease;
+}
+
+.pageFadeTop {
+  top: 0;
+  height: 64px;
+  background: linear-gradient(
+    to top,
+    rgba(246, 241, 229, 0),
+    rgba(246, 241, 229, 1)
+  );
+}
+
+.pageFadeBottom {
+  bottom: 0;
+  height: 72px;
+  background: linear-gradient(
+    to bottom,
+    rgba(246, 241, 229, 0),
+    rgba(246, 241, 229, 1)
+  );
+}
+
+/* ===============================
+   SCROLL HINT ICON (MƯỢT + TAN DẦN)
+=============================== */
+
+.scrollHint {
+  position: absolute;
+  bottom: 45px;
+  left: 50%;
+  transform: translateX(-50%) translateY(0);
+
+  font-size: 25px;
+  color: rgba(0, 0, 0, 1);
+
+  pointer-events: none;
+  user-select: none;
+  z-index: 30;
+
+  animation: scrollHintFloat 1.8s ease-in-out infinite;
+
+  transition:
+    opacity 0.25s ease,
+    transform 0.25s ease;
+}
+
+/* dùng khi sắp chạm đáy (nếu bạn gắn class) */
+.scrollHint.hide {
+  opacity: 0;
+  transform: translateX(-50%) translateY(10px);
+}
+
+@keyframes scrollHintFloat {
+  0% {
+    opacity: 0.2;
+    transform: translateX(-50%) translateY(0);
+  }
+  50% {
+    opacity: 0.55;
+    transform: translateX(-50%) translateY(6px);
+  }
+  100% {
+    opacity: 0.2;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+.book-highlight {
+  transition:
+    background-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.15s ease;
+}
+
+/* hover để user biết: À BẤM ĐƯỢC */
+.book-highlight:hover {
+  background-color: #fde68a; /* sáng hơn */
+  box-shadow: 0 0 0 3px rgba(253, 224, 71, 0.45);
+}
+
+/* click / active */
+.book-highlight.active {
+  animation: highlightPulse 0.8s ease-out;
+  box-shadow: 0 0 0 4px rgba(253, 224, 71, 0.6);
+}
+
+@keyframes highlightPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(253, 224, 71, 0.7);
+  }
+  100% {
+    box-shadow: 0 0 0 6px rgba(253, 224, 71, 0);
+  }
+}
+
+.highlightCursor * {
+  cursor:
+    url("/cursors/highlight.png") 6 28,
+    text !important;
+}
+.book-highlight {
+  user-select: none;
+}
+
+.highlight-mode .book-highlight {
+  cursor: not-allowed !important;
+}
+
+.highlight-mode .book-highlight:hover {
+  background-color: inherit;
+  box-shadow: none;
+}
+.book-content mark.book-highlight {
+  position: relative;
 }

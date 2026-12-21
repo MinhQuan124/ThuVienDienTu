@@ -1,51 +1,162 @@
 "use client";
-import { useState } from "react";
 
-function NotificationItem({ item }) {
-  return (
-    <div className="flex items-start gap-4 bg-white rounded-xl shadow-sm p-4 hover:bg-gray-50 transition">
-      <div className="flex-1">
-        <p className="text-gray-800 font-medium">{item.title}</p>
-        <p className="text-sm text-gray-500">{item.message}</p>
-        <p className="text-xs text-gray-400 mt-1">{item.time}</p>
-      </div>
-    </div>
-  );
-}
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import axiosClient from "@/api/axiosClient";
+
+import NotificationItem from "@/components/notifications/NotificationItem";
+import Pagination from "@/components/Pagination";
+
+const PAGE_SIZE = 10;
 
 export default function NotificationsPage() {
-  const [notifications] = useState([
-    {
-      id: 1,
-      title: "Giao dịch thành công",
-      message: "Bạn đã thuê sách 'Đắc nhân tâm' vào lúc 14:30.",
-      time: "02/10/2025 14:31",
-    },
-    {
-      id: 2,
-      title: "Thẻ thành viên đã được kích hoạt",
-      message: "Thẻ kim cương của bạn đã được kích hoạt thành công.",
-      time: "28/09/2025 09:16",
-    },
-    {
-      id: 3,
-      title: "Giao dịch thất bại",
-      message: "Thuê sách 'Tâm lý học' không thành công. Vui lòng thử lại.",
-      time: "25/09/2025 20:46",
-    },
-  ]);
+  const router = useRouter();
+
+  const [notifications, setNotifications] = useState([]);
+
+  const [page, setPage] = useState(1);
+
+  const [total, setTotal] = useState(0);
+
+  const [loading, setLoading] = useState(false);
+
+  const totalPages = Math.ceil(total / PAGE_SIZE);
+
+  /*
+  ================================
+  fetch list
+  ================================
+  */
+
+  const fetchNotifications = async (p = 1) => {
+    setLoading(true);
+
+    try {
+      const res = await axiosClient.get(
+        `/api/notifications?page=${p}&pageSize=${PAGE_SIZE}`,
+      );
+
+      setNotifications(res.data?.data || []);
+
+      setTotal(res.data?.total || 0);
+    } catch (err) {
+      console.error("fetch notifications error", err?.response || err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  /*
+  ================================
+  click notification
+  ================================
+  */
+
+  const markRead = async (item) => {
+    try {
+      /*
+      mark read
+      */
+
+      if (!item.isRead) {
+        await axiosClient.post(`/api/notifications/${item.id}/read`);
+      }
+
+      /*
+      redirect đúng route backend
+      ví dụ:
+      /books/ebook/dac-nhan-tam
+      */
+
+      if (item.url) {
+        router.push(item.url);
+      }
+
+      /*
+      refresh lại list
+      */
+
+      fetchNotifications(page);
+    } catch (err) {
+      console.error("mark read error", err?.response || err);
+    }
+  };
+
+  /*
+  ================================
+  mark all
+  ================================
+  */
+
+  const markAllRead = async () => {
+    try {
+      await axiosClient.post("/api/notifications/read-all");
+
+      fetchNotifications(page);
+    } catch (err) {
+      console.error("mark all read error", err?.response || err);
+    }
+  };
+
+  /*
+  ================================
+  load page
+  ================================
+  */
+
+  useEffect(() => {
+    fetchNotifications(page);
+  }, [page]);
+
+  /*
+  ================================
+  render
+  ================================
+  */
 
   return (
-    <div className="flex flex-col w-full h-full">
-      <h1 className="text-2xl font-bold mb-4">Thông báo</h1>
+    <div className="flex flex-col w-full max-w-2xl">
+      {/* header */}
 
-      <div
-        className="space-y-4 overflow-y-auto pr-2"
-        style={{ maxHeight: "calc(100% - 80px)" }}
-      >
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="text-2xl font-bold">Thông báo</h1>
+
+        {total > 0 && (
+          <button
+            onClick={markAllRead}
+            className="text-sm text-blue-600 hover:underline"
+          >
+            Đánh dấu đã đọc tất cả
+          </button>
+        )}
+      </div>
+
+      {/* list */}
+
+      <div className="space-y-3 min-h-[320px]">
+        {loading && (
+          <div className="text-center py-16 text-gray-400">Đang tải...</div>
+        )}
+
+        {!loading && notifications.length === 0 && (
+          <div className="text-center py-16 text-gray-400">
+            Không có thông báo
+          </div>
+        )}
+
         {notifications.map((item) => (
-          <NotificationItem key={item.id} item={item} />
+          <NotificationItem key={item.id} item={item} onClick={markRead} />
         ))}
+      </div>
+
+      {/* pagination */}
+
+      <div className="mt-8">
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          onPageChange={setPage}
+        />
       </div>
     </div>
   );

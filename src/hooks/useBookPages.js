@@ -8,21 +8,33 @@ export function useBookPages(type, slug) {
   const [error, setError] = useState(false);
 
   useEffect(() => {
-    if (!type || !slug) return; // tránh gọi API khi slug chưa có
+    if (!type || !slug) return;
+
+    const controller = new AbortController();
+    const signal = controller.signal;
 
     async function fetchPages() {
       try {
-        const res = await axiosClient.get(`/books/${type}/${slug}/pages`);
+        setLoading(true);
+        setError(false);
+
+        const res = await axiosClient.get(`/api/books/${type}/${slug}/pages`, {
+          signal,
+        });
         setPages(res.data);
       } catch (err) {
-        console.error("Lỗi khi gọi API trang sách:", err);
-        setError(true);
+        if (err.name !== "AbortError") {
+          console.error("Lỗi khi gọi API trang sách:", err);
+          setError(true);
+        }
       } finally {
         setLoading(false);
       }
     }
 
     fetchPages();
+
+    return () => controller.abort(); // hủy request khi unmount
   }, [type, slug]);
 
   return { pages, loading, error };

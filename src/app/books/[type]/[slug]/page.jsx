@@ -1,241 +1,234 @@
-"use client";
+import BookDetailClient from "./BookDetailClient";
 
-import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import axiosClient from "@/api/axiosClient";
-import { toast } from "react-hot-toast";
+const SITE_URL = "https://thuvien.phutho.gov.vn";
+const SITE_NAME = "Thư viện điện tử tỉnh Phú Thọ";
 
-import BookMeta from "@/components/books/BookMeta";
-import {
-  BookIcon,
-  CoinIcon,
-  CommentIcon,
-  DocumentIcon,
-  HeartIcon,
-  ShareIcon,
-} from "@/icons";
-import CommentSection from "@/components/books/CommentSection";
-import { useBookDetail } from "@/hooks/useBookDetail";
+const API_BASE_URL = (
+  process.env.SEO_API_BASE_URL ||
+  process.env.NEXT_PUBLIC_BASE_URL ||
+  ""
+).replace(/\/+$/, "");
+
+function getText(value) {
+  if (typeof value !== "string") return "";
+
+  return value
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function truncate(value, maxLength = 160) {
+  if (value.length <= maxLength) return value;
+  return `${value.slice(0, maxLength - 1).trim()}…`;
+}
+
+function slugToTitle(slug) {
+  return (
+    getText(decodeURIComponent(slug || "").replace(/[-_]+/g, " ")) ||
+    "Tài liệu thư viện"
+  );
+}
+
+function getAbsoluteImageUrl(imageUrl) {
+  if (!imageUrl || typeof imageUrl !== "string") {
+    return undefined;
+  }
+
+  try {
+    return new URL(imageUrl, SITE_URL).toString();
+  } catch {
+    return undefined;
+  }
+}
+
+async function getBook(type, slug) {
+  if (!type || !slug || !API_BASE_URL) {
+    console.error("SEO: Thiếu cấu hình API hoặc thông tin tài liệu.");
+
+    return { book: null, notFound: false };
+  }
+
+  const apiUrl =
+    `${API_BASE_URL}/api/books/` +
+    `${encodeURIComponent(type)}/${encodeURIComponent(slug)}`;
+
+  try {
+    const response = await fetch(apiUrl, {
+      headers: {
+        Accept: "application/json",
+      },
+      next: {
+        revalidate: 300,
+      },
+      signal: AbortSignal.timeout(10000),
+    });
+
+    if (response.status === 404) {
+      return { book: null, notFound: true };
+    }
+
+    if (!response.ok) {
+      console.error("SEO: API sách trả về HTTP:", response.status);
+      return { book: null, notFound: false };
+    }
+
+    const rawData = await response.json();
+
+    const book =
+      rawData?.data && typeof rawData.data === "object"
+        ? rawData.data
+        : rawData;
+
+    if (
+      !book ||
+      typeof book !== "object" ||
+      Array.isArray(book) ||
+      book.success === false
+    ) {
+      console.error("SEO: Dữ liệu sách không hợp lệ.");
+      return { book: null, notFound: false };
+    }
+
+    return { book, notFound: false };
+  } catch (error) {
+    console.error("SEO: Không thể lấy dữ liệu sách:", error);
+    return { book: null, notFound: false };
+  }
+}
+
+export async function generateMetadata({ params }) {
+  const { type, slug } = await params;
+
+  const result = await getBook(type, slug);
+
+  const canonicalUrl = `${SITE_URL}/books/${encodeURIComponent(type)}/${encodeURIComponent(slug)}`;
+
+  // Chỉ noindex khi API xác nhận tài liệu không tồn tại.
+  if (result.notFound) {
+    return {
+      title: "Không tìm thấy tài liệu",
+      description: "Tài liệu này không tồn tại trong thư viện.",
+      robots: {
+        index: false,
+        follow: true,
+      },
+    };
+  }
+
+  const book = result.book;
+
+  // API tạm thời lỗi: vẫn tạo metadata dự phòng.
+  if (!book) {
+    const fallbackTitle = slugToTitle(slug);
+
+    return {
+      title: fallbackTitle,
+      description: `Tra cứu thông tin tài liệu ${fallbackTitle} tại ${SITE_NAME}.`,
+      alternates: {
+        canonical: canonicalUrl,
+      },
+      openGraph: {
+        type: "website",
+        locale: "vi_VN",
+        siteName: SITE_NAME,
+        title: fallbackTitle,
+        description: `Tra cứu tài liệu tại ${SITE_NAME}.`,
+        url: canonicalUrl,
+      },
+      robots: {
+        index: true,
+        follow: true,
+      },
+    };
+  }
+
+  const title = getText(book.title || book.Title) || slugToTitle(slug);
+
+  const authors = book.authors ?? book.Authors;
+
+  const authorValue = Array.isArray(authors)
+    ? authors
+        .map((item) =>
+          typeof item === "string"
+            ? item
+            : item?.name || item?.fullName || item?.Name || "",
+        )
+        .filter(Boolean)
+        .join(", ")
+    : typeof book.author === "string"
+      ? book.author
+      : book.author?.name || book.author?.fullName || "";
+
+  const author = getText(authorValue);
+
+  const fullTitle = author ? `${title} - ${author}` : title;
+
+  const description = getText(
+    book.descriptionShort ||
+      book.description ||
+      book.summary ||
+      `Khám phá tài liệu ${title} tại ${SITE_NAME}.`,
+  );
+
+  const seoDescription = truncate(description || title);
+
+  const image = getAbsoluteImageUrl(
+    book.imageUrl || book.ImageUrl || book.coverImage || book.CoverImage,
+  );
+
+  return {
+    // RootLayout có title.template nên không nối SITE_NAME tại đây.
+    title: fullTitle,
+    description: seoDescription,
+
+    alternates: {
+      canonical: canonicalUrl,
+    },
+
+    openGraph: {
+      type: "website",
+      locale: "vi_VN",
+      siteName: SITE_NAME,
+      title: fullTitle,
+      description: seoDescription,
+      url: canonicalUrl,
+      ...(image && {
+        images: [
+          {
+            url: image,
+            alt: `Bìa sách ${title}`,
+          },
+        ],
+      }),
+    },
+
+    twitter: {
+      card: image ? "summary_large_image" : "summary",
+      title: fullTitle,
+      description: seoDescription,
+      ...(image && {
+        images: [image],
+      }),
+    },
+
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        "max-image-preview": "large",
+        "max-snippet": -1,
+      },
+    },
+  };
+}
 
 export default function BookDetailPage() {
-  const [isExpanded, setIsExpanded] = useState(false);
-  const [isReading, setIsReading] = useState(false);
-  const [lastPage, setLastPage] = useState(1);
-  const [loadingStatus, setLoadingStatus] = useState(true);
-
-  const params = useParams();
-  const { type, slug } = params;
-  const { book: fetchedBook, loading, error } = useBookDetail(type, slug);
-  const [book, setBook] = useState(null);
-  const router = useRouter();
-
-  useEffect(() => {
-    if (fetchedBook) setBook(fetchedBook);
-  }, [fetchedBook]);
-
-  const fetchReadingStatus = async () => {
-    if (!book) return;
-    setLoadingStatus(true);
-    try {
-      const res = await axiosClient.get(`/api/books/${book.id}/status`);
-      setIsReading(res.data.isReading);
-      setLastPage(res.data.lastPage || 1);
-    } catch {
-      setIsReading(false);
-    } finally {
-      setLoadingStatus(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchReadingStatus();
-  }, [book]);
-
-  if (loading) return <p className="text-center py-30">Đang tải sách...</p>;
-  if (error || !book)
-    return (
-      <p className="text-center py-30 text-red-500">Không tìm thấy sách</p>
-    );
-
-  const handleStartReading = async () => {
-    try {
-      const res = await axiosClient.post(`/api/books/${book.id}/read`);
-      if (res.status === 200) {
-        toast.success("Bắt đầu đọc sách!");
-        setBook((prev) => ({
-          ...prev,
-          quantity: prev.quantity - 1,
-        }));
-        setIsReading(true);
-        router.push(`/reader/${book.type}/${book.slug}`);
-      }
-    } catch (err) {
-      toast.error(err.response?.data?.message || "Không thể bắt đầu đọc!");
-    }
-  };
-
-  const handleContinue = () => {
-    router.push(`/reader/${book.type}/${book.slug}?page=${lastPage}`);
-  };
-
-  const handleReturnBook = async () => {
-    try {
-      const res = await axiosClient.post(`/api/books/${book.id}/return`);
-      if (res.status === 200) {
-        toast.success("Đã trả sách thành công!");
-
-        await fetchReadingStatus();
-
-        setBook((prev) => ({
-          ...prev,
-          quantity: prev.quantity + 1,
-        }));
-
-        setIsReading(false);
-      }
-    } catch (err) {
-      toast.error(err.response?.data?.message || "Không thể trả sách!");
-    }
-  };
-
-  return (
-    <div className="container mx-auto my-10 px-4 md:px-8">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-        {/* Ảnh sách */}
-        <div className="flex justify-center sm:justify-end">
-          <div className="relative inline-block">
-            <img
-              src={book.imageUrl}
-              alt={book.title}
-              className="rounded-lg shadow-md object-cover h-[450px] w-[300px] sm:h-[480px] sm:w-[320px] md:h-[500px] md:w-[350px]"
-            />
-            <div
-              className={`absolute top-0 right-0 text-xs font-bold px-2 py-1 rounded-tr-lg rounded-bl-lg ${
-                book.vip ? "bg-blue-500 text-white" : "bg-gray-500 text-black"
-              }`}
-            >
-              {book.vip ? "THÀNH VIÊN" : "MIỄN PHÍ"}
-            </div>
-          </div>
-        </div>
-
-        {/* Thông tin sách */}
-        <div className="md:col-span-2 md:mr-10 text-center md:text-left">
-          <h1 className="text-2xl md:text-3xl font-bold uppercase mb-4">
-            {book.title}
-          </h1>
-
-          <BookMeta
-            author={book.author}
-            category={book.category}
-            publisher={book.publisher}
-            releaseDate={book.releaseDate}
-            packageType={book.vip ? "Thành viên" : "Miễn phí"}
-            quantity={book.quantity}
-          />
-
-          <div className="border-t border-gray-300 my-6"></div>
-
-          {/* ====== Nút hành động ====== */}
-          <div className="flex flex-col sm:flex-row sm:flex-wrap items-center gap-4 mb-6 justify-center md:justify-start">
-            {loadingStatus ? (
-              <button className="w-full sm:w-auto px-6 py-3 font-bold rounded-lg bg-gray-300 text-gray-600 cursor-not-allowed">
-                Đang kiểm tra trạng thái...
-              </button>
-            ) : isReading ? (
-              <>
-                {/* Tiếp tục đọc */}
-                <button
-                  onClick={handleContinue}
-                  className="w-full sm:w-auto px-6 py-3 bg-green-500 font-bold text-white rounded-lg hover:bg-green-600 flex items-center justify-center cursor-pointer"
-                >
-                  <BookIcon />
-                  <span className="ml-2">Tiếp tục đọc</span>
-                </button>
-
-                {/* Trả sách */}
-                <button
-                  onClick={handleReturnBook}
-                  className="w-full sm:w-auto px-6 py-3 bg-slate-500 font-bold text-white rounded-lg hover:bg-slate-600 flex items-center justify-center cursor-pointer"
-                >
-                  <span className="ml-2">Trả sách</span>
-                </button>
-              </>
-            ) : book.quantity <= 0 ? (
-              <button
-                disabled
-                className="w-full sm:w-auto px-6 py-3 font-bold rounded-lg flex items-center justify-center bg-gray-400 text-white cursor-not-allowed"
-              >
-                <BookIcon />
-                <span className="ml-2">Hết sách</span>
-              </button>
-            ) : (
-              <button
-                onClick={handleStartReading}
-                className="w-full sm:w-auto px-6 py-3 font-bold rounded-lg flex items-center justify-center bg-blue-500 text-white hover:bg-blue-600 cursor-pointer"
-              >
-                <BookIcon />
-                <span className="ml-2">Đọc ngay</span>
-              </button>
-            )}
-
-            {/* Đọc PDF */}
-            <button className="w-full sm:w-auto flex justify-center px-6 py-3 bg-red-500 font-bold text-white rounded-lg hover:bg-red-600 cursor-pointer">
-              <DocumentIcon />
-              <span className="ml-2">Đọc PDF</span>
-            </button>
-
-            {/* Thuê sách */}
-            <button className="w-full sm:w-auto flex flex-row items-center justify-center px-6 py-2 bg-green-500 font-bold text-white rounded-lg hover:bg-green-600 cursor-pointer">
-              <CoinIcon css={"size-6"} />
-              <div className="flex flex-col ml-2 text-left">
-                <span>Thuê sách</span>
-                <span className="text-xs">1000 xu/ngày</span>
-              </div>
-            </button>
-
-            {/* Các nút icon nhỏ */}
-            <div className="flex flex-wrap justify-center md:justify-start gap-3 mt-2">
-              <button className="flex flex-col items-center cursor-pointer hover:text-red-500 hover:bg-slate-100 px-2 py-1 rounded-xl">
-                <HeartIcon css={"size-6"} />
-                <span className="text-sm">Yêu thích</span>
-              </button>
-
-              <button className="flex flex-col items-center cursor-pointer hover:text-blue-500 hover:bg-slate-100 px-2 py-1 rounded-xl">
-                <ShareIcon />
-                <span className="text-sm">Chia sẻ</span>
-              </button>
-
-              <button className="flex flex-col items-center cursor-pointer hover:text-green-400 hover:bg-slate-100 px-2 py-1 rounded-xl">
-                <CommentIcon />
-                <span className="text-sm">Bình luận</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Giới thiệu */}
-          <div className="my-6 text-justify">
-            <h1 className="font-bold text-xl mb-2 text-center md:text-left">
-              Giới thiệu
-            </h1>
-            <p
-              className={`${
-                isExpanded ? "" : "line-clamp-4"
-              } text-base leading-relaxed`}
-            >
-              {book.description}
-            </p>
-            <button
-              onClick={() => setIsExpanded(!isExpanded)}
-              className="mt-2 text-blue-500 hover:underline cursor-pointer text-sm"
-            >
-              {isExpanded ? "Thu gọn" : "Xem thêm"}
-            </button>
-          </div>
-
-          <CommentSection />
-        </div>
-      </div>
-    </div>
-  );
+  return <BookDetailClient />;
 }

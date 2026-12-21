@@ -1,18 +1,34 @@
-import Image from "next/image";
-import { Button } from "@mui/material";
-import Navbar from "@/components/Navbar";
-import Carousel from "@/components/Carousel";
-import BookRankingTabs from "@/components/books/BookRankingTab";
-import BookSection from "@/components/books/BookSection";
+import HomeClient from "./HomeClient";
 
-export default function Home() {
-  return (
-    <div className="bg-white">
-      <Carousel />
-      <div className="mx-3 md:mx-8">
-        <BookRankingTabs />
-        <BookSection />
-      </div>
-    </div>
-  );
+export const metadata = {
+  title: "Trang chủ thư viện tỉnh Phú Thọ",
+  description:
+    "Thư viện điện tử tỉnh Phú Thọ – Khám phá, tra cứu và đọc sách điện tử, sách nói, tài liệu số và các ấn phẩm phục vụ học tập, nghiên cứu và phát triển văn hóa đọc.",
+
+  alternates: {
+    canonical: "/",
+  },
+
+  openGraph: {
+    type: "website",
+    url: "/",
+    title: "Thư viện điện tử tỉnh Phú Thọ",
+    description:
+      "Khám phá, tra cứu và đọc sách điện tử, sách nói và tài liệu số tại Thư viện điện tử tỉnh Phú Thọ.",
+  },
+
+  twitter: {
+    card: "summary_large_image",
+    title: "Thư viện điện tử tỉnh Phú Thọ",
+    description: "Không gian tra cứu, khai thác và đọc tài liệu số trực tuyến.",
+  },
+
+  robots: {
+    index: true,
+    follow: true,
+  },
+};
+
+export default function HomePage() {
+  return <HomeClient />;
 }

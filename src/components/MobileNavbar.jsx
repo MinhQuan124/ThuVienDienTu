@@ -1,67 +1,230 @@
 "use client";
 
 import React, { useState } from "react";
+import { usePathname } from "next/navigation";
+
 import {
   Box,
   Drawer,
   IconButton,
   List,
-  ListItem,
-  ListItemText,
   Avatar,
   Typography,
   Divider,
   Button,
   Collapse,
   CircularProgress,
+  ListItemButton,
+  ListItemText,
 } from "@mui/material";
-import { Menu as MenuIcon, ExpandLess, ExpandMore } from "@mui/icons-material";
+
+import {
+  Menu as MenuIcon,
+  ExpandLess,
+  ExpandMore,
+  AutoStories,
+  Headphones,
+  AccountBalance,
+  Description,
+  School,
+  Person,
+  MenuBook,
+  Newspaper,
+} from "@mui/icons-material";
+
 import Link from "next/link";
+import { toast } from "react-hot-toast";
 
 import routes from "@/routes";
-import UserBadge from "./UserBadge";
 import useCategories from "@/hooks/useCategories";
+import { slugify } from "@/utils/slugify";
 
 export default function MobileNavbar({
   user,
   onLogout,
   onLoginOpen,
-  onSupportOpen,
 }) {
   const [open, setOpen] = useState(false);
+  const [openKhoTaiLieu, setOpenKhoTaiLieu] = useState(false);
   const [openTheLoai, setOpenTheLoai] = useState(false);
-  const toggleDrawer = (state) => () => setOpen(state);
 
+  const pathname = usePathname();
   const { categories, loading } = useCategories();
+
+  const isActiveRoute = (href) =>
+    href === "/"
+      ? pathname === "/"
+      : pathname === href || pathname.startsWith(`${href}/`);
+
+  const navItemSx = (href) => ({
+    borderRadius: 1.5,
+    mb: 0.3,
+    color: isActiveRoute(href) ? "#0f4c81" : "inherit",
+    backgroundColor: isActiveRoute(href) ? "#eff6ff" : "transparent",
+    "&:hover": { backgroundColor: isActiveRoute(href) ? "#dbeafe" : "#f8fafc" },
+    "& .MuiListItemText-primary": {
+      fontWeight: isActiveRoute(href) ? 700 : 500,
+    },
+  });
+
+  // =========================
+  // DRAWER
+  // =========================
+
+  const toggleDrawer = (state) => () => {
+    setOpen(state);
+  };
+
+  const closeDrawer = () => {
+    setOpen(false);
+  };
+
+  // =========================
+  // CHỨC NĂNG ĐANG CẬP NHẬT
+  // =========================
+
+  const notifyUpdating = (e) => {
+    e?.preventDefault();
+
+    toast("Chức năng đang được cập nhật!", {
+      icon: "🚧",
+    });
+  };
+
+  // =========================
+  // HƯỚNG DẪN
+  // =========================
+
+  const handleSupport = () => {
+    closeDrawer();
+    onSupportOpen?.();
+  };
+
+  // =========================
+  // ĐĂNG NHẬP
+  // =========================
+
+  const handleLogin = () => {
+    closeDrawer();
+    onLoginOpen?.();
+  };
+
+  // =========================
+  // ĐĂNG XUẤT
+  // =========================
+
+  const handleLogout = () => {
+    closeDrawer();
+    onLogout?.();
+  };
 
   return (
     <>
-      <IconButton onClick={toggleDrawer(true)} sx={{ color: "#1976d2" }}>
+      {/* =====================================================
+          MOBILE MENU BUTTON
+      ===================================================== */}
+
+      <IconButton
+        onClick={toggleDrawer(true)}
+        aria-label="Mở menu"
+        sx={{
+          color: "#1976d2",
+          width: 42,
+          height: 42,
+        }}
+      >
         <MenuIcon />
       </IconButton>
 
-      <Drawer anchor="right" open={open} onClose={toggleDrawer(false)}>
-        <Box sx={{ width: 320, px: 2.5, py: 2 }}>
-          {/* Header: avatar + name + badge */}
+      {/* =====================================================
+          DRAWER
+      ===================================================== */}
+
+      <Drawer
+        anchor="right"
+        open={open}
+        onClose={toggleDrawer(false)}
+        PaperProps={{
+          sx: {
+            width: {
+              xs: "88vw",
+              sm: 360,
+            },
+            maxWidth: 380,
+          },
+        }}
+      >
+        <Box
+          sx={{
+            width: "100%",
+            px: 2,
+            py: 2,
+            boxSizing: "border-box",
+          }}
+        >
+          {/* =================================================
+              USER HEADER
+          ================================================= */}
+
           {user ? (
-            <Box sx={{ display: "flex", alignItems: "center", mb: 2 }}>
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                mb: 2,
+                p: 1.5,
+                borderRadius: 2,
+                backgroundColor: "#f8fafc",
+                border: "1px solid #e5e7eb",
+              }}
+            >
               <Avatar
-                src="/default-avatar.png"
-                sx={{ width: 48, height: 48 }}
+                src={user?.avatar || "/default-avatar.png"}
+                alt={user?.fullName || "Người dùng"}
+                sx={{
+                  width: 48,
+                  height: 48,
+                  flexShrink: 0,
+                }}
               />
-              <Box sx={{ ml: 2, flex: 1 }}>
-                <Box sx={{ mt: 0.5 }}>
-                  <UserBadge type={user.badge || "free"} />
-                  <Typography fontWeight="700" fontSize="16px" noWrap>
-                    {user.fullName}
-                  </Typography>
-                </Box>
-                <Link href="/user/profile" legacyBehavior passHref>
+
+              <Box
+                sx={{
+                  ml: 1.5,
+                  flex: 1,
+                  minWidth: 0,
+                }}
+              >
+                <Typography
+                  fontWeight={700}
+                  fontSize={15}
+                  noWrap
+                  sx={{ maxWidth: "190px" }}
+                >
+                  {user?.fullName || "Bạn đọc"}
+                </Typography>
+
+                <Typography fontSize={13} color="#64748b" sx={{ mt: 0.3 }}>
+                  Tài khoản thư viện điện tử
+                </Typography>
+
+                {/* HỒ SƠ */}
+
+                <Link
+                  href="/user/profile"
+                  onClick={closeDrawer}
+                  style={{
+                    textDecoration: "none",
+                  }}
+                >
                   <Typography
-                    component="a"
-                    variant="body2"
+                    fontSize={13}
                     color="primary"
-                    sx={{ mt: 0.5, display: "inline-block", cursor: "pointer" }}
+                    sx={{
+                      cursor: "pointer",
+                      mt: 0.3,
+                      display: "inline-block",
+                    }}
                   >
                     Xem hồ sơ
                   </Typography>
@@ -72,241 +235,430 @@ export default function MobileNavbar({
             <Button
               variant="contained"
               fullWidth
-              onClick={() => {
-                onLoginOpen();
-                toggleDrawer(false)();
-              }}
+              onClick={handleLogin}
               sx={{
                 mb: 2,
+                py: 1.1,
                 fontWeight: 700,
                 textTransform: "none",
-                borderRadius: 1,
+                borderRadius: 2,
               }}
             >
               Đăng nhập
             </Button>
           )}
 
-          {/* Nâng cấp */}
-          <Link href="/goi-thanh-vien" passHref legacyBehavior>
-            <Button
-              fullWidth
-              variant="contained"
-              component="a"
-              sx={{
-                mb: 2,
-                borderRadius: 1,
-                background: "linear-gradient(90deg,#0099FF 0%,#00CCFF 100%)",
-                color: "#fff",
-                fontWeight: 700,
-                textTransform: "none",
-                "&:hover": {
-                  background: "linear-gradient(90deg,#007ACC 0%,#00BFFF 100%)",
-                },
-              }}
-              onClick={toggleDrawer(false)}
-            >
-              Nâng cấp thành viên
-            </Button>
-          </Link>
+          {/* =================================================
+              MENU CHÍNH
+          ================================================= */}
 
-          {/* Main links */}
           <List disablePadding>
-            {[
-              { label: "Trang chủ", href: "/" },
-              // Thể Loại sẽ là collapse, đưa vào bên dưới
-              { label: "Tác Giả", href: routes.tacGia },
-              { label: "Diễn Đàn", href: routes.dienDan },
-              { label: "Gói thành viên", href: "/goi-thanh-vien" },
-              { label: "Đơn hàng điện tử", href: "/don-hang-dien-tu" },
-              { label: "Thông báo", href: "/thong-bao" },
-              { label: "Ưu đãi HOT", href: "/uu-dai" },
-            ].map((item) => (
-              <Link href={item.href} key={item.label} passHref legacyBehavior>
-                <ListItem
-                  button
-                  component="a"
-                  onClick={toggleDrawer(false)}
-                  sx={{
-                    py: 1.1,
-                    px: 2,
-                    borderRadius: 1,
-                    "&:hover": { backgroundColor: "#f5f6f8" },
-                  }}
-                >
-                  <ListItemText
-                    primary={item.label}
-                    primaryTypographyProps={{ fontWeight: 600 }}
-                  />
-                </ListItem>
-              </Link>
-            ))}
+            {/* TRANG CHỦ */}
 
-            {/* Thể Loại (collapse) */}
-            <ListItem
-              button
-              onClick={() => setOpenTheLoai((s) => !s)}
+            <ListItemButton
+              component={Link}
+              href="/"
+              onClick={closeDrawer}
+              sx={navItemSx("/")}
+            >
+              <ListItemText
+                primary="Trang chủ"
+                primaryTypographyProps={{
+                  fontWeight: 500,
+                }}
+              />
+            </ListItemButton>
+
+            {/* =================================================
+                KHO TÀI LIỆU
+            ================================================= */}
+
+            <ListItemButton
+              onClick={() => setOpenKhoTaiLieu(!openKhoTaiLieu)}
               sx={{
-                py: 1.1,
-                px: 2,
-                borderRadius: 1,
-                mt: 0.5,
-                "&:hover": { backgroundColor: "#f5f6f8" },
+                borderRadius: 1.5,
+                mb: 0.3,
               }}
             >
               <ListItemText
-                primary="Thể Loại"
-                primaryTypographyProps={{ fontWeight: 700 }}
+                primary="Kho tài liệu"
+                primaryTypographyProps={{
+                  fontWeight: 600,
+                }}
               />
-              {openTheLoai ? <ExpandLess /> : <ExpandMore />}
-            </ListItem>
 
-            <Collapse in={openTheLoai} timeout="auto" unmountOnExit>
-              <Box sx={{ pl: 3, pr: 1 }}>
-                {loading ? (
-                  <Box
-                    sx={{ display: "flex", justifyContent: "center", py: 2 }}
-                  >
-                    <CircularProgress size={20} />
-                  </Box>
-                ) : categories.length === 0 ? (
-                  <ListItem sx={{ py: 1 }}>
-                    <ListItemText primary="Chưa có thể loại" />
-                  </ListItem>
-                ) : (
-                  categories.map((cat) => (
-                    <Link
-                      href={`/the-loai/${cat.id}`}
-                      key={cat.id}
-                      passHref
-                      legacyBehavior
-                    >
-                      <ListItem
-                        button
-                        component="a"
-                        onClick={toggleDrawer(false)}
+              {openKhoTaiLieu ? <ExpandLess /> : <ExpandMore />}
+            </ListItemButton>
+
+            <Collapse in={openKhoTaiLieu} timeout="auto" unmountOnExit>
+              <Box
+                sx={{
+                  ml: 1,
+                  pl: 1,
+                  borderLeft: "2px solid #e2e8f0",
+                }}
+              >
+                {/* ===============================
+                    SÁCH ĐIỆN TỬ
+                =============================== */}
+
+                <ListItemButton
+                  component={Link}
+                  href={routes.ebook}
+                  onClick={closeDrawer}
+                  sx={{
+                    borderRadius: 1.5,
+                  }}
+                >
+                  <AutoStories
+                    sx={{
+                      mr: 1.5,
+                      fontSize: 20,
+                      color: "#2563eb",
+                    }}
+                  />
+
+                  <ListItemText primary="Sách điện tử" />
+                </ListItemButton>
+
+                {/* ===============================
+                    SÁCH NÓI
+                =============================== */}
+
+                <ListItemButton
+                  component={Link}
+                  href={routes.sachNoi}
+                  onClick={(e) => {
+                    notifyUpdating(e);
+                    closeDrawer();
+                  }}
+                  sx={{
+                    borderRadius: 1.5,
+                  }}
+                >
+                  <Headphones
+                    sx={{
+                      mr: 1.5,
+                      fontSize: 20,
+                      color: "#7c3aed",
+                    }}
+                  />
+
+                  <ListItemText primary="Sách nói" />
+                </ListItemButton>
+
+                {/* ===============================
+                    ĐỊA CHÍ PHÚ THỌ
+                =============================== */}
+
+                <ListItemButton
+                  component={Link}
+                  href="/dia-chi-phu-tho"
+                  onClick={closeDrawer}
+                  sx={{
+                    borderRadius: 1.5,
+                  }}
+                >
+                  <AccountBalance
+                    sx={{
+                      mr: 1.5,
+                      fontSize: 20,
+                      color: "#dc2626",
+                    }}
+                  />
+
+                  <ListItemText primary="Địa chí Phú Thọ" />
+                </ListItemButton>
+
+                {/* ===============================
+                    TÀI LIỆU SỐ
+                =============================== */}
+
+                <ListItemButton
+                  component={Link}
+                  href="/tai-lieu-so"
+                  onClick={closeDrawer}
+                  sx={{
+                    borderRadius: 1.5,
+                  }}
+                >
+                  <Description
+                    sx={{
+                      mr: 1.5,
+                      fontSize: 20,
+                      color: "#0891b2",
+                    }}
+                  />
+
+                  <ListItemText primary="Tài liệu số" />
+                </ListItemButton>
+
+                {/* ===============================
+                    LUẬN VĂN - LUẬN ÁN
+                =============================== */}
+
+                <ListItemButton
+                  component={Link}
+                  href="/luan-van"
+                  onClick={closeDrawer}
+                  sx={{
+                    borderRadius: 1.5,
+                  }}
+                >
+                  <School
+                    sx={{
+                      mr: 1.5,
+                      fontSize: 20,
+                      color: "#16a34a",
+                    }}
+                  />
+
+                  <ListItemText primary="Luận văn - Luận án" />
+                </ListItemButton>
+
+                <Divider
+                  sx={{
+                    my: 1,
+                  }}
+                />
+
+                {/* ===============================
+                    THỂ LOẠI
+                =============================== */}
+
+                <ListItemButton
+                  onClick={() => setOpenTheLoai(!openTheLoai)}
+                  sx={{
+                    borderRadius: 1.5,
+                  }}
+                >
+                  <ListItemText
+                    primary="Thể loại sách"
+                    primaryTypographyProps={{
+                      fontWeight: 600,
+                      color: "#64748b",
+                      fontSize: 13,
+                    }}
+                  />
+
+                  {openTheLoai ? <ExpandLess /> : <ExpandMore />}
+                </ListItemButton>
+
+                <Collapse in={openTheLoai} timeout="auto" unmountOnExit>
+                  <Box sx={{ pl: 1 }}>
+                    {loading ? (
+                      <Box
                         sx={{
-                          py: 1,
-                          px: 1,
-                          borderRadius: 1,
-                          "&:hover": { backgroundColor: "#f0f0f0" },
+                          display: "flex",
+                          justifyContent: "center",
+                          py: 2,
                         }}
                       >
-                        <ListItemText
-                          primary={cat.name}
-                          primaryTypographyProps={{ fontSize: 14 }}
-                        />
-                      </ListItem>
-                    </Link>
-                  ))
-                )}
+                        <CircularProgress size={20} />
+                      </Box>
+                    ) : !categories || categories.length === 0 ? (
+                      <Box
+                        sx={{
+                          px: 2,
+                          py: 1.5,
+                        }}
+                      >
+                        <Typography fontSize={13} color="#94a3b8">
+                          Không có thể loại
+                        </Typography>
+                      </Box>
+                    ) : (
+                      categories.map((cat) => (
+                        <ListItemButton
+                          key={cat.id}
+                          component={Link}
+                          href={`/sach-dien-tu?category=${encodeURIComponent(slugify(cat.name))}`}
+                          onClick={closeDrawer}
+                          sx={{
+                            pl: 2,
+                            borderRadius: 1.5,
+                            minHeight: 42,
+                          }}
+                        >
+                          <ListItemText
+                            primary={cat.name}
+                            primaryTypographyProps={{
+                              fontSize: 14,
+                            }}
+                          />
+                        </ListItemButton>
+                      ))
+                    )}
+                  </Box>
+                </Collapse>
               </Box>
             </Collapse>
 
-            {/* Hỗ trợ */}
-            <ListItem
-              button
-              onClick={() => {
-                onSupportOpen();
-                toggleDrawer(false)();
-              }}
+            {/* =================================================
+                TÁC GIẢ
+            ================================================= */}
+
+            <ListItemButton
+              component={Link}
+              href={routes.tacGia}
+              onClick={closeDrawer}
+              sx={navItemSx(routes.tacGia)}
+            >
+              <ListItemText
+                primary="Tác giả"
+                primaryTypographyProps={{
+                  fontWeight: 500,
+                }}
+              />
+            </ListItemButton>
+
+            {/* =================================================
+                DIỄN ĐÀN
+            ================================================= */}
+
+            <ListItemButton
+              component={Link}
+              href={routes.dienDan}
+              onClick={closeDrawer}
+              sx={navItemSx(routes.dienDan)}
+            >
+              <ListItemText
+                primary="Diễn đàn"
+                primaryTypographyProps={{
+                  fontWeight: 500,
+                }}
+              />
+            </ListItemButton>
+
+            {/* =================================================
+                TIN TỨC
+            ================================================= */}
+
+            <ListItemButton
+              component={Link}
+              href="/tin-tuc"
+              onClick={closeDrawer}
+              sx={navItemSx("/tin-tuc")}
+            >
+              <Newspaper
+                sx={{
+                  mr: 1.5,
+                  fontSize: 21,
+                  color: isActiveRoute("/tin-tuc") ? "#0f4c81" : "#64748b",
+                }}
+              />
+              <ListItemText primary="Tin tức" />
+            </ListItemButton>
+
+            {/* =================================================
+                HƯỚNG DẪN
+            ================================================= */}
+
+            <ListItemButton
+              onClick={handleSupport}
               sx={{
-                py: 1.1,
-                px: 2,
-                borderRadius: 1,
-                mt: 1,
-                "&:hover": { backgroundColor: "#f5f6f8" },
+                borderRadius: 1.5,
+                mb: 0.3,
               }}
             >
               <ListItemText
-                primary="Hỗ Trợ"
-                primaryTypographyProps={{ fontWeight: 600 }}
+                primary="Hướng dẫn"
+                primaryTypographyProps={{
+                  fontWeight: 500,
+                }}
               />
-            </ListItem>
+            </ListItemButton>
           </List>
 
-          <Divider sx={{ my: 2 }} />
+          <Divider
+            sx={{
+              my: 2,
+            }}
+          />
 
-          {/* Danh mục ngắn */}
-          <Typography variant="subtitle2" fontWeight="700" gutterBottom>
-            Danh mục
-          </Typography>
-          <List disablePadding>
-            {[
-              { label: "Sách điện tử", href: routes.ebook },
-              { label: "Sách nói", href: routes.sachNoi },
-            ].map((item) => (
-              <Link href={item.href} key={item.label} passHref legacyBehavior>
-                <ListItem
-                  button
-                  component="a"
-                  onClick={toggleDrawer(false)}
+          {/* =================================================
+              USER MENU
+          ================================================= */}
+
+          {user && (
+            <>
+              <Typography
+                sx={{
+                  px: 1.5,
+                  mb: 0.5,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  color: "#94a3b8",
+                  textTransform: "uppercase",
+                }}
+              >
+                Tài khoản
+              </Typography>
+
+              <List disablePadding>
+                {/* TÀI KHOẢN */}
+
+                <ListItemButton
+                  component={Link}
+                  href="/user/profile"
+                  onClick={closeDrawer}
                   sx={{
-                    py: 1,
-                    px: 2,
-                    borderRadius: 1,
-                    "&:hover": { backgroundColor: "#f5f6f8" },
+                    borderRadius: 1.5,
                   }}
                 >
-                  <ListItemText
-                    primary={item.label}
-                    primaryTypographyProps={{ fontWeight: 600 }}
-                  />
-                </ListItem>
-              </Link>
-            ))}
-          </List>
-
-          <Divider sx={{ my: 2 }} />
-
-          {/* Tài khoản cá nhân */}
-          {user && (
-            <List disablePadding>
-              {[
-                { label: "Yêu thích", href: "/user/favorites" },
-                { label: "Đọc tiếp", href: "/user/doc-tiep" },
-                { label: "Lịch sử giao dịch", href: "/user/lich-su-giao-dich" },
-                { label: "Nạp xu", href: "/nap-xu" },
-              ].map((item) => (
-                <Link href={item.href} key={item.label} passHref legacyBehavior>
-                  <ListItem
-                    button
-                    component="a"
-                    onClick={toggleDrawer(false)}
+                  <Person
                     sx={{
-                      py: 1,
-                      px: 2,
-                      borderRadius: 1,
-                      "&:hover": { backgroundColor: "#f5f6f8" },
+                      mr: 1.5,
+                      fontSize: 21,
+                      color: "#64748b",
                     }}
-                  >
-                    <ListItemText primary={item.label} />
-                  </ListItem>
-                </Link>
-              ))}
-            </List>
-          )}
+                  />
 
-          {/* Đăng xuất */}
-          {user && (
-            <Button
-              variant="outlined"
-              fullWidth
-              color="error"
-              onClick={() => {
-                onLogout();
-                toggleDrawer(false)();
-              }}
-              sx={{
-                mt: 2,
-                fontWeight: 700,
-                textTransform: "none",
-                borderRadius: 1,
-                "&:hover": { backgroundColor: "#fff0f0" },
-              }}
-            >
-              Đăng xuất
-            </Button>
+                  <ListItemText primary="Tài khoản" />
+                </ListItemButton>
+
+                {/* THƯ VIỆN CÁ NHÂN */}
+
+                <ListItemButton
+                  component={Link}
+                  href="/user/thu-vien-ca-nhan"
+                  onClick={closeDrawer}
+                  sx={{
+                    borderRadius: 1.5,
+                  }}
+                >
+                  <MenuBook
+                    sx={{
+                      mr: 1.5,
+                      fontSize: 21,
+                      color: "#2563eb",
+                    }}
+                  />
+
+                  <ListItemText primary="Thư viện cá nhân" />
+                </ListItemButton>
+              </List>
+
+              {/* =================================================
+                  ĐĂNG XUẤT
+              ================================================= */}
+
+              <Button
+                variant="outlined"
+                fullWidth
+                color="error"
+                onClick={handleLogout}
+                sx={{
+                  mt: 2,
+                  py: 1,
+                  fontWeight: 700,
+                  textTransform: "none",
+                  borderRadius: 2,
+                }}
+              >
+                Đăng xuất
+              </Button>
+            </>
           )}
         </Box>
       </Drawer>

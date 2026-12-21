@@ -1,108 +1,324 @@
+
 import axios from "axios";
-import { convertKeysToCamelCase } from "@/utils/convertKeysToCamelCase"; //Thêm dòng này
+import { convertKeysToCamelCase } from "@/utils/convertKeysToCamelCase";
+
+/*
+=================================
+CONFIG
+=================================
+*/
+
+const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL;
+
+/*
+=================================
+NORMALIZE URL
+=================================
+*/
+
+function normalizeUrl(url) {
+  if (!url || typeof url !== "string") return url;
+
+  // Không thay đổi URL tuyệt đối.
+  if (/^https?:\/\//i.test(url)) {
+    return url;
+  }
+
+  // Chuẩn hóa dấu / đầu URL.
+  const normalizedPath = url.replace(/^\/+/, "");
+
+  // Giữ nguyên URL đã có tiền tố /api.
+  if (/^api(?:\/|$)/i.test(normalizedPath)) {
+    return `/${normalizedPath}`;
+  }
+
+  // Thêm /api đúng một lần.
+  return `/api/${normalizedPath}`;
+}
+
+/*
+=================================
+AXIOS INSTANCES
+=================================
+*/
 
 const axiosClient = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_BASE_URL,
-  headers: { "Content-Type": "application/json" },
+  baseURL: BASE_URL,
+  headers: {
+    "Content-Type": "application/json",
+  },
 });
 
-// ==========================
-// 🟢 Request Interceptor
-// ==========================
+const plainAxios = axios.create({
+  baseURL: BASE_URL,
+});
+
+/*
+=================================
+HELPER
+=================================
+*/
+
+// Xác định các API auth không cần access token.
+function isPublicAuthRequest(url) {
+  if (!url) return false;
+
+  return /\/auth\/(login|register|refresh)(?:\?|$)/i.test(url);
+}
+
+// Thiết lập Authorization tương thích AxiosHeaders.
+function setAuthorization(config, token) {
+  config.headers = config.headers || {};
+
+  if (typeof config.headers.set === "function") {
+    config.headers.set("Authorization", `Bearer ${token}`);
+  } else {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+}
+
+// Xóa Content-Type để Axios tự xử lý FormData.
+function removeContentType(config) {
+  if (!config.headers) return;
+
+  if (typeof config.headers.delete === "function") {
+    config.headers.delete("Content-Type");
+    config.headers.delete("content-type");
+  } else {
+    delete config.headers["Content-Type"];
+    delete config.headers["content-type"];
+  }
+}
+
+/*
+=================================
+REQUEST INTERCEPTOR
+=================================
+*/
+
 axiosClient.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem("token");
-    if (token) config.headers.Authorization = `Bearer ${token}`;
+    config.url = normalizeUrl(config.url);
+
+    /*
+    FormData:
+    Không tự đặt Content-Type.
+    Axios sẽ tự thêm multipart/form-data
+    kèm boundary phù hợp.
+    */
+    if (
+      typeof FormData !== "undefined" &&
+      config.data instanceof FormData
+    ) {
+      removeContentType(config);
+    }
+
+    /*
+    Login / Register / Refresh:
+    Không cần access token.
+    */
+    if (isPublicAuthRequest(config.url)) {
+      return config;
+    }
+
+    /*
+    Các API còn lại:
+    Gửi Bearer Token nếu có.
+    Bao gồm cả API Logout.
+    */
+    const token =
+      typeof window !== "undefined"
+        ? localStorage.getItem("token")
+        : null;
+
+    if (token) {
+      setAuthorization(config, token);
+    }
+
     return config;
   },
   (error) => Promise.reject(error)
 );
 
-// ==========================
-// 🟢 Refresh Token Logic
-// ==========================
+/*
+=================================
+REFRESH TOKEN QUEUE
+=================================
+*/
+
 let isRefreshing = false;
 let refreshSubscribers = [];
 
-function onRefreshed(newToken) {
-  refreshSubscribers.forEach((callback) => callback(newToken));
+function addRefreshSubscriber(resolve, reject) {
+  refreshSubscribers.push({
+    resolve,
+    reject,
+  });
+}
+
+function flushRefreshSubscribers(error, newToken = null) {
+  const subscribers = [...refreshSubscribers];
+
   refreshSubscribers = [];
+
+  subscribers.forEach((subscriber) => {
+    if (error) {
+      subscriber.reject(error);
+    } else {
+      subscriber.resolve(newToken);
+    }
+  });
 }
 
-function addRefreshSubscriber(callback) {
-  refreshSubscribers.push(callback);
-}
+/*
+=================================
+RESPONSE INTERCEPTOR
+=================================
+*/
 
-// ==========================
-// 🟢 Response Interceptor
-// ==========================
 axiosClient.interceptors.response.use(
   (response) => {
-    //Tự động convert toàn bộ dữ liệu từ PascalCase -> camelCase
-    if (response?.data) {
+    const contentType =
+      response.headers?.["content-type"] || "";
+
+    const responseType = response.config?.responseType;
+
+    const isBinaryResponse =
+      responseType === "arraybuffer" ||
+      responseType === "blob" ||
+      contentType.toLowerCase().includes("application/pdf") ||
+      contentType.toLowerCase().includes(
+        "application/octet-stream"
+      );
+
+    // Giữ nguyên chuyển JSON sang camelCase.
+    if (response?.data && !isBinaryResponse) {
       response.data = convertKeysToCamelCase(response.data);
     }
+
     return response;
   },
+
   async (error) => {
     const originalRequest = error.config;
 
-    // Nếu bị 401 (token hết hạn)
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      originalRequest._retry = true;
-
-      // Nếu đang refresh → đợi
-      if (isRefreshing) {
-        return new Promise((resolve) => {
-          addRefreshSubscriber((token) => {
-            originalRequest.headers.Authorization = `Bearer ${token}`;
-            resolve(axiosClient(originalRequest));
-          });
-        });
-      }
-
-      isRefreshing = true;
-
-      try {
-        const refreshToken = localStorage.getItem("refreshToken");
-        if (!refreshToken) throw new Error("Không có refresh token");
-
-        const res = await axios.post(
-          `${process.env.NEXT_PUBLIC_BASE_URL}/api/auth/refresh`,
-          { refreshToken }
-        );
-
-        const { accessToken, refreshToken: newRefreshToken } = res.data;
-
-        //Cập nhật token mới
-        localStorage.setItem("token", accessToken);
-        localStorage.setItem("refreshToken", newRefreshToken);
-
-        onRefreshed(accessToken);
-        isRefreshing = false;
-
-        //Gửi lại request cũ
-        originalRequest.headers.Authorization = `Bearer ${accessToken}`;
-        return axiosClient(originalRequest);
-      } catch (err) {
-        console.error("Lỗi khi refresh token:", err);
-        isRefreshing = false;
-
-        // Nếu không có phản hồi thì không logout
-        if (!err.response) return Promise.reject(err);
-
-        // Nếu refresh token hết hạn
-        if (err.response.status === 401 || err.response.status === 403) {
-          localStorage.removeItem("token");
-          localStorage.removeItem("refreshToken");
-          window.dispatchEvent(new Event("tokenExpired"));
-        }
-
-        return Promise.reject(err);
-      }
+    if (!originalRequest) {
+      return Promise.reject(error);
     }
 
-    return Promise.reject(error);
+    const status = error.response?.status;
+
+    // Chỉ xử lý lỗi 401.
+    if (status !== 401) {
+      return Promise.reject(error);
+    }
+
+    // Không refresh các API login / register / refresh.
+    if (isPublicAuthRequest(originalRequest.url)) {
+      return Promise.reject(error);
+    }
+
+    // Không refresh request đã thử lại.
+    if (originalRequest._retry) {
+      return Promise.reject(error);
+    }
+
+    // Không thể refresh token ở phía server.
+    if (typeof window === "undefined") {
+      return Promise.reject(error);
+    }
+
+    originalRequest._retry = true;
+
+    /*
+    Nếu một request khác đang refresh token:
+    Đưa request hiện tại vào hàng đợi.
+    */
+    if (isRefreshing) {
+      return new Promise((resolve, reject) => {
+        addRefreshSubscriber(
+          (newToken) => {
+            setAuthorization(originalRequest, newToken);
+
+            resolve(axiosClient(originalRequest));
+          },
+          reject
+        );
+      });
+    }
+
+    isRefreshing = true;
+
+    try {
+      const currentRefreshToken =
+        localStorage.getItem("refreshToken");
+
+      if (!currentRefreshToken) {
+        throw new Error("Không tìm thấy refresh token.");
+      }
+
+      /*
+      Gọi API refresh bằng plainAxios
+      để không bị lặp interceptor.
+      */
+      const res = await plainAxios.post(
+        "/api/auth/refresh",
+        {
+          RefreshToken: currentRefreshToken,
+        }
+      );
+
+      const {
+        accessToken,
+        refreshToken: newRefreshToken,
+      } = res.data || {};
+
+      if (!accessToken || !newRefreshToken) {
+        throw new Error(
+          "Dữ liệu trả về từ API refresh không hợp lệ."
+        );
+      }
+
+      // Lưu token mới.
+      localStorage.setItem("token", accessToken);
+
+      localStorage.setItem(
+        "refreshToken",
+        newRefreshToken
+      );
+
+      // Cập nhật token cho các request đang chờ.
+      flushRefreshSubscribers(null, accessToken);
+
+      isRefreshing = false;
+
+      // Gửi lại request ban đầu.
+      setAuthorization(originalRequest, accessToken);
+
+      return axiosClient(originalRequest);
+    } catch (refreshError) {
+      console.error(
+        "Refresh token failed:",
+        refreshError
+      );
+
+      isRefreshing = false;
+
+      // Thông báo cho tất cả request đang chờ.
+      flushRefreshSubscribers(refreshError);
+
+      // Xóa thông tin xác thực.
+      localStorage.removeItem("token");
+      localStorage.removeItem("refreshToken");
+      localStorage.removeItem("user");
+
+      // Thông báo cho AuthContext xử lý đăng xuất.
+      window.dispatchEvent(
+        new Event("tokenExpired")
+      );
+
+      return Promise.reject(refreshError);
+    }
   }
 );
 
